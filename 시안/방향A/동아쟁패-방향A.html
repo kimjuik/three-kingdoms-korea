@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="ko" data-zcode-design>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>방향 A · 수묵금박 — 삼국지: 동아쟁패 아트 시안</title>
+<style>
+:root {
+  --bg: #0c0e11;
+  --surface: rgba(19, 22, 27, 0.88);
+  --surface-solid: #15181e;
+  --surface-elev: #1d222b;
+  --text: #f0eadc;
+  --text-soft: #b6ae9d;
+  --text-mute: #7c7669;
+  --accent: #d4a64a;
+  --accent-bright: #f0cc7a;
+  --seal: #c4372a;
+  --jade: #3c8c7b;
+  --border: rgba(212, 166, 74, 0.28);
+  --border-strong: rgba(212, 166, 74, 0.62);
+  --font-serif: "AppleMyungjo", "Batang", "Noto Serif KR", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --radius: 8px;
+  --space-1: 6px;
+  --space-2: 12px;
+  --space-3: 18px;
+  --space-4: 26px;
+  --motion: 180ms ease;
+
+  --f-gog: #4f86cc;
+  --f-bae: #d2554a;
+  --f-sil: #dfa739;
+  --f-tan: #9b6bc2;
+  --f-wa: #3fa574;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: rgba(29, 34, 43, 0.88);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  transition: border-color var(--motion), background var(--motion), transform var(--motion);
+}
+button:hover { border-color: var(--accent); background: #262c38; }
+button:active { transform: translateY(1px); }
+button.primary {
+  background: linear-gradient(180deg, #b83328, #831f17);
+  border-color: #d9695d;
+  color: #fff8ec;
+  font-weight: 700;
+}
+button.primary:hover { background: linear-gradient(180deg, #cc3c30, #94251c); }
+button.gold {
+  background: linear-gradient(180deg, #d8ac52, #9b701d);
+  border-color: #f3d58e;
+  color: #141008;
+  font-weight: 700;
+}
+.serif { font-family: var(--font-serif); }
+
+/* 상단 바 */
+.top-hud {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 26px;
+  background: rgba(12, 14, 17, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-strong);
+}
+.brand-group { display: flex; align-items: center; gap: 12px; }
+.concept-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--accent);
+  color: var(--accent-bright);
+  border-radius: 4px;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
+  background: rgba(212, 166, 74, 0.1);
+}
+.title-mark { font-family: var(--font-serif); font-size: 18px; font-weight: 700; letter-spacing: 0.04em; margin: 0; }
+.view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.view-tabs button { padding: 6px 12px; font-size: 14px; background: transparent; border-color: rgba(255,255,255,0.12); color: var(--text-soft); }
+.view-tabs button.active {
+  background: rgba(212, 166, 74, 0.16);
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  font-weight: 700;
+}
+
+.wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-3); }
+
+/* 컨셉 요약 스트립 */
+.concept-banner {
+  display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-3);
+  padding: var(--space-3);
+  background: linear-gradient(135deg, rgba(25, 29, 36, 0.95), rgba(14, 17, 21, 0.95));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-3);
+}
+.concept-banner h2 { margin: 0 0 6px; font-family: var(--font-serif); font-size: 24px; color: var(--accent-bright); }
+.concept-banner p { margin: 0; color: var(--text-soft); font-size: 14px; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 12px;
+  background: rgba(212, 166, 74, 0.12); border: 1px solid var(--border); color: var(--text);
+}
+.palette-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-content: center; }
+.swatch { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-soft); }
+.swatch-chip { height: 34px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.16); }
+
+/* 뷰 패널 전환 */
+.stage-panel { display: none; }
+.stage-panel.active { display: block; }
+
+/* ── 1. 전략 지도 화면 시안 ── */
+.game-frame {
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #090b0e;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.65);
+}
+.ingame-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, #1b1f26, #111419);
+  border-bottom: 1px solid var(--border);
+}
+.hud-cluster { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.hud-date { font-family: var(--font-serif); font-size: 16px; color: var(--accent-bright); font-weight: 700; }
+.hud-metric { display: inline-flex; align-items: center; gap: 5px; color: var(--text-soft); }
+.hud-metric strong { color: var(--text); }
+
+.map-stage {
+  display: grid; grid-template-columns: 1fr 370px;
+  min-height: 540px;
+}
+.map-canvas {
+  position: relative;
+  overflow: hidden;
+  background: #0a0d11;
+  display: flex; align-items: center; justify-content: center;
+}
+.map-canvas img.map-bg {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  filter: contrast(1.04) saturate(1.05);
+}
+.map-vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 46% 50%, transparent 48%, rgba(8, 10, 14, 0.56) 100%);
+}
+.city-node {
+  position: absolute; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(14, 17, 22, 0.88);
+  border: 1px solid rgba(212, 166, 74, 0.52);
+  color: var(--text); font-size: 12px; font-weight: 700;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+}
+.city-node:hover, .city-node.active {
+  border-color: var(--accent-bright);
+  background: rgba(34, 24, 16, 0.94);
+  box-shadow: 0 0 0 2px rgba(212, 166, 74, 0.35), 0 8px 20px rgba(0, 0, 0, 0.7);
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.55); }
+.city-node small { color: var(--accent-bright); font-weight: 600; font-size: 12px; }
+
+.inspector {
+  background: linear-gradient(180deg, #161a21, #101318);
+  border-left: 1px solid var(--border);
+  padding: 16px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.insp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.insp-head h3 { margin: 0; font-family: var(--font-serif); font-size: 22px; color: var(--text); }
+.seal {
+  border: 1.5px solid var(--seal); color: #f28276; background: rgba(196, 55, 42, 0.16);
+  padding: 2px 7px; border-radius: 4px; font-family: var(--font-serif); font-size: 12px; font-weight: 700;
+}
+.gov-strip {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.gov-strip img {
+  width: 64px; height: 64px; border-radius: 6px; object-fit: cover;
+  border: 1px solid var(--accent);
+}
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat-cell {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px; padding: 8px 10px;
+  display: flex; justify-content: space-between; font-size: 14px;
+}
+.stat-cell span { color: var(--text-soft); }
+.cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.cmd-card {
+  text-align: left; padding: 9px 10px;
+  background: rgba(29, 34, 43, 0.72);
+  border: 1px solid rgba(212, 166, 74, 0.24);
+}
+.cmd-card strong { display: block; font-size: 14px; color: var(--text); }
+.cmd-card small { color: var(--text-mute); font-size: 12px; }
+
+/* ── 2. 장수 일러스트 & 의관 카드 ── */
+.portrait-showcase {
+  display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: var(--space-3);
+  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 10px; padding: var(--space-3);
+}
+.portrait-frame {
+  border-radius: 8px; overflow: hidden;
+  border: 1px solid var(--accent);
+  background: #0b0d10;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+}
+.portrait-frame img { width: 100%; height: auto; display: block; }
+.bio-col { display: flex; flex-direction: column; gap: 14px; }
+.bar-row { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; }
+.bar-track { height: 8px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #a67827, #f0cc7a); border-radius: 4px; }
+.bar-fill.crimson { background: linear-gradient(90deg, #9c281e, #e45a4c); }
+
+/* ── 3. 전술 전투 시안 ── */
+.battle-preview {
+  display: grid; grid-template-columns: 1fr 310px; gap: var(--space-3);
+  background: var(--surface-solid); border: 1px solid var(--border-strong); border-radius: 10px; padding: var(--space-3);
+}
+.tac-board {
+  display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px;
+  padding: 12px; border-radius: 8px;
+  background: radial-gradient(circle at 50% 45%, #1d2429, #0e1216);
+  border: 1px solid var(--border);
+}
+.tac-tile {
+  aspect-ratio: 1; border-radius: 4px;
+  background: rgba(240, 234, 220, 0.06);
+  border: 1px solid rgba(212, 166, 74, 0.14);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 12px; position: relative;
+}
+.tac-tile.move { background: rgba(66, 139, 202, 0.25); border-color: #6ab0f3; }
+.tac-tile.wall { background: linear-gradient(180deg, #3a3e46, #22252b); border-color: #686e7a; color: #c7ccd6; }
+.tac-tile.gate { background: linear-gradient(180deg, #7d5324, #4f3314); border-color: #d4a64a; color: #f6df9e; font-weight: 700; }
+.tac-tile.hq { background: linear-gradient(180deg, #6e261e, #41130e); border-color: #e66d5e; color: #ffded8; font-weight: 700; }
+.unit-chip {
+  width: 82%; height: 82%; border-radius: 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 700; color: #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.6);
+  border: 1px solid rgba(255,255,255,0.45);
+}
+.unit-chip.gog { background: linear-gradient(180deg, #4b83c9, #244775); }
+.unit-chip.tan { background: linear-gradient(180deg, #8b58b3, #4c296b); }
+
+/* ── 4. 모바일 시안 ── */
+.mobile-wrap { display: flex; justify-content: center; padding: 10px 0; }
+.phone-shell {
+  width: 390px; max-width: 100%;
+  border: 2px solid var(--border-strong);
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0c0e11;
+  box-shadow: 0 20px 48px rgba(0,0,0,0.7);
+}
+.phone-map { position: relative; height: 290px; overflow: hidden; }
+.phone-map img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phone-sheet { padding: 14px; background: #14181f; border-top: 1px solid var(--accent); }
+.phone-nav {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: #0d1014; border-top: 1px solid var(--border);
+}
+.phone-nav button { border: none; border-radius: 0; background: transparent; padding: 11px 4px; font-size: 12px; color: var(--text-soft); }
+.phone-nav button.end { background: linear-gradient(180deg, #b83328, #7f1d15); color: #fff; font-weight: 700; }
+
+.note-box {
+  margin-top: var(--space-3); padding: 14px 18px;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: rgba(212, 166, 74, 0.06);
+  font-size: 14px; color: var(--text-soft);
+}
+.note-box strong { color: var(--accent-bright); }
+
+@media (max-width: 960px) {
+  .concept-banner, .map-stage, .portrait-showcase, .battle-preview { grid-template-columns: 1fr; }
+  .inspector { border-left: none; border-top: 1px solid var(--border); }
+  .map-canvas { min-height: 320px; }
+}
+@media (max-width: 600px) {
+  .city-node { padding: 4px 8px; }
+  .city-node small { display: none; }
+  .city-node[data-city="saebi"] { left: 34% !important; top: 70% !important; }
+  .city-node[data-city="geumseong"] { left: 60% !important; top: 72% !important; }
+  .city-node[data-city="usan"] { left: 74% !important; top: 44% !important; }
+}
+</style>
+</head>
+<body>
+<header class="top-hud">
+  <div class="brand-group">
+    <span class="concept-tag">방향 A · 수묵금박</span>
+    <h1 class="title-mark">삼국지: 동아쟁패</h1>
+  </div>
+  <nav class="view-tabs" aria-label="시안 보기 전환">
+    <button type="button" class="active" data-view="map">전략 지도 HUD</button>
+    <button type="button" data-view="portrait">장수 일러스트 · 의관</button>
+    <button type="button" data-view="battle">전술 전투 연출</button>
+    <button type="button" data-view="mobile">모바일 화면</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="concept-banner">
+    <div>
+      <h2>현대 사극 수묵·금박 (Modern Ink &amp; Gold)</h2>
+      <p><em>토탈 워: 삼국</em>과 현대 사극 영화의 묵직한 분위기를 2026년 웹 전략 UI로 해석했습니다. 짙은 흑요석 먹빛 바탕 위에 금박 해안선·봉화 지도와 수묵 채색화 장수 일러스트를 띄워, 한눈에 고급스럽고 몰입감 있는 대서사시 감각을 줍니다.</p>
+      <div class="pill-row">
+        <span class="pill">다크 먹빛 + 금박 하이라이트</span>
+        <span class="pill">수묵 채색화 일러스트 초상</span>
+        <span class="pill">반투명 유리·칠기 HUD</span>
+        <span class="pill">야간·모바일 가독성 최상</span>
+      </div>
+    </div>
+    <div class="palette-bar" aria-label="색상 팔레트">
+      <div class="swatch"><div class="swatch-chip" style="background:#0c0e11"></div><span>흑요석 먹</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#1d222b"></div><span>칠기 패널</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#d4a64a"></div><span>금박 포인트</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#c4372a"></div><span>주홍 도장</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#3c8c7b"></div><span>비취 옥색</span></div>
+    </div>
+  </section>
+
+  <!-- 1. 전략 지도 -->
+  <section class="stage-panel active" data-panel="map">
+    <div class="game-frame">
+      <div class="ingame-bar">
+        <div class="hud-cluster">
+          <span class="hud-date">645년 4월</span>
+          <span class="hud-metric"><span class="dot" style="background:var(--f-gog)"></span><strong>고구려</strong></span>
+          <span class="hud-metric">성 <strong>10</strong></span>
+          <span class="hud-metric">총 병력 <strong>11만 6,000</strong></span>
+          <span class="hud-metric">국고 <strong>7,600</strong></span>
+        </div>
+        <div class="hud-cluster">
+          <button type="button">의관 도감</button>
+          <button type="button">저장</button>
+          <button type="button" class="primary">턴 종료</button>
+        </div>
+      </div>
+
+      <div class="map-stage">
+        <div class="map-canvas">
+          <img class="map-bg" src="assets/scene-map-a.jpg" alt="수묵금박 동아시아 전략 지도 컨셉 아트" />
+          <div class="map-vignette"></div>
+          <button type="button" class="city-node active" style="left:41%;top:51%" data-city="pyongyang">
+            <span class="dot" style="background:var(--f-gog)"></span>평양 <small>2.4만</small>
+          </button>
+          <button type="button" class="city-node" style="left:31%;top:43%" data-city="ansi">
+            <span class="dot" style="background:var(--f-gog)"></span>안시성 <small>1.5만</small>
+          </button>
+          <button type="button" class="city-node" style="left:39%;top:64%" data-city="saebi">
+            <span class="dot" style="background:var(--f-bae)"></span>사비 <small>1.7만</small>
+          </button>
+          <button type="button" class="city-node" style="left:55%;top:68%" data-city="geumseong">
+            <span class="dot" style="background:var(--f-sil)"></span>금성 <small>1.5만</small>
+          </button>
+          <button type="button" class="city-node" style="left:62%;top:54%" data-city="usan">
+            <span class="dot" style="background:var(--f-sil)"></span>우산 · 독도 <small>신라</small>
+          </button>
+          <button type="button" class="city-node" style="left:77%;top:60%" data-city="asuka">
+            <span class="dot" style="background:var(--f-wa)"></span>아스카 <small>1.2만</small>
+          </button>
+        </div>
+
+        <aside class="inspector" id="insp-a">
+          <div class="insp-head">
+            <div>
+              <h3 id="city-name-a">평양 <span style="font-size:14px;color:var(--text-mute);font-weight:400">平壤</span></h3>
+              <div id="city-sub-a" style="font-size:12px;color:var(--text-soft)">고구려 수도 · 대동강 대성산성</div>
+            </div>
+            <span class="seal" id="city-badge-a">수도 · 항구</span>
+          </div>
+
+          <div class="gov-strip">
+            <img src="assets/portrait-yeon-a.jpg" alt="고구려 대막리지 연개소문 초상" />
+            <div>
+              <div style="font-size:12px;color:var(--accent-bright)">태수 · 대막리지 (자라관)</div>
+              <strong style="font-size:15px">연개소문 淵蓋蘇文</strong>
+              <div style="font-size:12px;color:var(--text-soft)">통솔 100 · 무력 93 · 지력 92</div>
+            </div>
+          </div>
+
+          <div class="stat-grid" id="city-stats-a">
+            <div class="stat-cell"><span>병력</span><strong>24,000</strong></div>
+            <div class="stat-cell"><span>식량</span><strong>26,000</strong></div>
+            <div class="stat-cell"><span>농업 / 상업</span><strong>520 / 380</strong></div>
+            <div class="stat-cell"><span>성벽 방어</span><strong>800</strong></div>
+          </div>
+
+          <div style="font-size:12px;color:var(--accent-bright);font-weight:700;margin-top:2px">명령 하달 (행동 가능 장수 5명)</div>
+          <div class="cmd-grid">
+            <button type="button" class="cmd-card"><strong>출진 · 전쟁</strong><small>개마무사 편성 가능</small></button>
+            <button type="button" class="cmd-card"><strong>내정 개발</strong><small>농업 · 상업 · 축성</small></button>
+            <button type="button" class="cmd-card"><strong>인사 · 임명</strong><small>관등 서임 · 등용</small></button>
+            <button type="button" class="cmd-card"><strong>외교 · 계략</strong><small>동맹 · 내응 · 화계</small></button>
+          </div>
+          <div style="font-size:12px;color:var(--text-mute);margin-top:auto">지도 위 도시 노드를 클릭하면 이 패널이 즉시 갱신됩니다.</div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 장수 일러스트 -->
+  <section class="stage-panel" data-panel="portrait">
+    <div class="portrait-showcase">
+      <div class="portrait-frame">
+        <img src="assets/portrait-yeon-a.jpg" alt="고구려 대막리지 연개소문 수묵채색 일러스트" />
+      </div>
+      <div class="bio-col">
+        <div>
+          <span class="seal">고구려 · 대막리지(大莫離支)</span>
+          <h2 class="serif" style="margin:8px 0 4px;font-size:28px">연개소문 <span style="font-size:16px;color:var(--text-mute);font-weight:400">淵蓋蘇文</span></h2>
+          <p style="margin:0;color:var(--text-soft);font-size:14px">금은 장식의 <strong>자라관(紫羅冠)</strong>과 고구려식 Y자 깃 자색 공복 위에 철갑을 걸친 수묵·금박 채색화 스타일. 주요 실존 영웅 30~40명에게 이 급의 일러스트 초상화를 입히고, 나머지 장수는 화풍을 맞춘 아키타입 초상으로 통일할 수 있습니다.</p>
+        </div>
+        <div style="display:grid;gap:8px">
+          <div class="bar-row"><span>통솔</span><div class="bar-track"><div class="bar-fill crimson" style="width:100%"></div></div><strong>100</strong></div>
+          <div class="bar-row"><span>무력</span><div class="bar-track"><div class="bar-fill crimson" style="width:93%"></div></div><strong>93</strong></div>
+          <div class="bar-row"><span>지력</span><div class="bar-track"><div class="bar-fill" style="width:92%"></div></div><strong>92</strong></div>
+          <div class="bar-row"><span>정치</span><div class="bar-track"><div class="bar-fill" style="width:74%"></div></div><strong>74</strong></div>
+          <div class="bar-row"><span>매력</span><div class="bar-track"><div class="bar-fill" style="width:42%"></div></div><strong>42</strong></div>
+        </div>
+        <div style="padding:12px;border-radius:8px;border:1px solid var(--border);background:rgba(212,166,74,0.08)">
+          <strong style="color:var(--accent-bright)">국가 특수 병과 · 개마무사(鎧馬武士)</strong>
+          <div style="font-size:14px;color:var(--text-soft);margin-top:4px">원거리 피해 -45%, 받는 반격 절반, 돌격 위력 +50%. 지휘 한도 10,000명 편성 가능.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 전술 전투 -->
+  <section class="stage-panel" data-panel="battle">
+    <div class="battle-preview">
+      <div class="tac-board" aria-label="수묵금박 전술 격자 시안">
+        <div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile move"></div><div class="tac-tile move"></div><div class="tac-tile"></div><div class="tac-tile wall">壘</div><div class="tac-tile wall">壘</div><div class="tac-tile wall">壘</div><div class="tac-tile wall">壘</div>
+        <div class="tac-tile"></div><div class="tac-tile move"></div><div class="tac-tile"><div class="unit-chip gog"><span>鎧</span><small style="font-size:12px">연개소문</small></div></div><div class="tac-tile move"></div><div class="tac-tile"></div><div class="tac-tile gate">門</div><div class="tac-tile"></div><div class="tac-tile"><div class="unit-chip tan"><span>玄</span><small style="font-size:12px">이세적</small></div></div><div class="tac-tile"></div>
+        <div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile move"></div><div class="tac-tile move"></div><div class="tac-tile"></div><div class="tac-tile wall">壘</div><div class="tac-tile"></div><div class="tac-tile hq">本陣</div><div class="tac-tile"></div>
+        <div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile gate">門</div><div class="tac-tile"></div><div class="tac-tile"><div class="unit-chip tan"><span>弓</span><small style="font-size:12px">설인귀</small></div></div><div class="tac-tile"></div>
+        <div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile"></div><div class="tac-tile wall">壘</div><div class="tac-tile wall">壘</div><div class="tac-tile wall">壘</div><div class="tac-tile wall">壘</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="font-family:var(--font-serif);font-size:18px;color:var(--accent-bright)">안시성 야간 공방전</div>
+        <div style="font-size:14px;color:var(--text-soft)">어두운 전장 격자 위에서 이동 가능 범위(청색 발광), 성문 내구도, 특수 병과 배지가 선명히 대비됩니다. 일기토·화계 발동 시 수묵 붓터치 이펙트와 컷인 초상화가 겹쳐집니다.</div>
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:4px">
+          <button type="button" class="gold">돌격 (鎧)</button>
+          <button type="button">공성</button>
+          <button type="button">일기토</button>
+          <button type="button" class="primary">위임 전투</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 모바일 -->
+  <section class="stage-panel" data-panel="mobile">
+    <div class="mobile-wrap">
+      <div class="phone-shell">
+        <div class="ingame-bar" style="padding:8px 12px">
+          <span class="hud-date" style="font-size:14px">645년 4월</span>
+          <span style="font-size:12px"><span class="dot" style="background:var(--f-gog)"></span> 고구려 · 성 10</span>
+        </div>
+        <div class="phone-map">
+          <img src="assets/scene-map-a.jpg" alt="모바일 수묵금박 지도" />
+          <span class="city-node active" style="left:44%;top:50%;padding:4px 8px;font-size:12px"><span class="dot" style="background:var(--f-gog)"></span>평양 2.4만</span>
+          <span class="city-node" style="left:65%;top:55%;padding:4px 8px;font-size:12px"><span class="dot" style="background:var(--f-sil)"></span>독도</span>
+        </div>
+        <div class="phone-sheet">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <img src="assets/portrait-yeon-a.jpg" alt="연개소문" style="width:48px;height:48px;border-radius:6px;border:1px solid var(--accent);object-fit:cover" />
+            <div>
+              <strong class="serif" style="font-size:16px">평양 · 연개소문</strong>
+              <div style="font-size:12px;color:var(--text-soft)">병력 24,000 · 금 2,400 · 대기 5명</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+            <button type="button" class="gold" style="padding:10px">출진</button>
+            <button type="button" style="padding:10px">내정 · 인사</button>
+          </div>
+        </div>
+        <div class="phone-nav">
+          <button type="button">도시</button>
+          <button type="button">장수</button>
+          <button type="button">의관</button>
+          <button type="button" class="end">턴 종료</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="note-box">
+    <strong>방향 A 적용 방안:</strong> 기존 엔진·데이터는 100% 그대로 유지하면서, ① 고해상도 수묵·금박 텍스처 지도 레이어 위에 실제 41개 도시·국경·해로를 정밀 정합, ② 핵심 군주·명장 초상화를 수묵 채색 일러스트로 생성해 매핑(일반 장수는 동양화 스타일 초상화로 일괄 업그레이드), ③ 전체 UI를 흑요석 칠기 + 금박 + 반투명 패널 시스템으로 전면 리디자인합니다.
+  </div>
+</main>
+
+<script>
+(function() {
+  var CITIES = {
+    pyongyang: { name: '평양', hanja: '平壤', sub: '고구려 수도 · 대동강 대성산성', badge: '수도 · 항구', stats: [['병력','24,000'],['식량','26,000'],['농업 / 상업','520 / 380'],['성벽 방어','800']] },
+    ansi: { name: '안시성', hanja: '安市城', sub: '고구려 요동 요충지 · 양만춘 주둔', badge: '산성 요새', stats: [['병력','15,000'],['식량','19,000'],['농업 / 상업','310 / 220'],['성벽 방어','920']] },
+    saebi: { name: '사비', hanja: '泗沘', sub: '백제 왕경 · 사울아비 편성 가능', badge: '왕경 · 항구', stats: [['병력','17,000'],['식량','21,000'],['농업 / 상업','580 / 510'],['성벽 방어','740']] },
+    geumseong: { name: '금성', hanja: '金城', sub: '신라 왕경 · 선덕여왕 치소', badge: '왕경', stats: [['병력','15,000'],['식량','22,000'],['농업 / 상업','540 / 480'],['성벽 방어','760']] },
+    usan: { name: '우산 · 독도', hanja: '于山 · 獨島', sub: '신라 동해 영토 · 울릉도와 독도', badge: '동해 도서', stats: [['병력','1,500'],['식량','6,000'],['농업 / 상업','180 / 240'],['성벽 방어','320']] },
+    asuka: { name: '아스카', hanja: '飛鳥', sub: '왜 왕경 · 고교쿠 천황 치소', badge: '왕경', stats: [['병력','12,000'],['식량','18,000'],['농업 / 상업','460 / 430'],['성벽 방어','620']] }
+  };
+
+  document.querySelectorAll('.view-tabs button').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var v = btn.getAttribute('data-view');
+      document.querySelectorAll('.view-tabs button').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      document.querySelectorAll('.stage-panel').forEach(function(p) { p.classList.toggle('active', p.getAttribute('data-panel') === v); });
+    });
+  });
+
+  document.querySelectorAll('.city-node[data-city]').forEach(function(node) {
+    node.addEventListener('click', function() {
+      var id = node.getAttribute('data-city');
+      var c = CITIES[id];
+      if (!c) return;
+      document.querySelectorAll('.city-node[data-city]').forEach(function(n) { n.classList.toggle('active', n === node); });
+      document.getElementById('city-name-a').innerHTML = c.name + ' <span style="font-size:14px;color:var(--text-mute);font-weight:400">' + c.hanja + '</span>';
+      document.getElementById('city-sub-a').textContent = c.sub;
+      document.getElementById('city-badge-a').textContent = c.badge;
+      document.getElementById('city-stats-a').innerHTML = c.stats.map(function(row) {
+        return '<div class="stat-cell"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>';
+      }).join('');
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko" data-zcode-design>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>방향 C · 전술작전반 — 삼국지: 동아쟁패 아트 시안</title>
+<style>
+:root {
+  --bg: #101720;
+  --surface: #17212e;
+  --surface-2: #1f2c3d;
+  --wood: #5e3f25;
+  --text: #eef2f7;
+  --text-soft: #a9b8ca;
+  --text-mute: #95a8bf;
+  --accent: #e0533c;
+  --gold: #eab954;
+  --cyan: #48b2c4;
+  --border: rgba(132, 165, 204, 0.24);
+  --border-strong: rgba(234, 185, 84, 0.55);
+  --font-serif: "AppleMyungjo", "Batang", "Noto Serif KR", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --radius: 10px;
+  --space-2: 12px;
+  --space-3: 18px;
+  --motion: 160ms ease;
+
+  --f-gog: #4888e0;
+  --f-bae: #e0533c;
+  --f-sil: #eab954;
+  --f-tan: #a774db;
+  --f-wa: #3db87e;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+button {
+  font: inherit; color: inherit; cursor: pointer;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-weight: 600;
+  transition: border-color var(--motion), background var(--motion);
+}
+button:hover { border-color: var(--gold); background: #27374d; }
+button.primary {
+  background: linear-gradient(180deg, #e85d46, #b83320);
+  border-color: #ff9887;
+  color: #fff;
+  font-weight: 700;
+}
+button.cyan {
+  background: linear-gradient(180deg, #3595a6, #226673);
+  border-color: #79d2e3;
+  color: #fff;
+}
+.serif { font-family: var(--font-serif); }
+
+.top-hud {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 10px 26px;
+  background: rgba(16, 23, 32, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 2px solid var(--accent);
+}
+.brand-group { display: flex; align-items: center; gap: 12px; }
+.concept-tag {
+  padding: 3px 10px; border-radius: 4px;
+  background: rgba(224, 83, 60, 0.16);
+  border: 1.5px solid var(--accent);
+  color: #ff9a8a;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.06em;
+}
+.title-mark { font-family: var(--font-serif); font-size: 18px; font-weight: 700; margin: 0; }
+.view-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.view-tabs button { padding: 6px 12px; font-size: 14px; background: transparent; }
+.view-tabs button.active { background: #b8341f; border-color: #ff9b8b; color: #ffffff; }
+
+.wrap { max-width: 1320px; margin: 0 auto; padding: var(--space-3); }
+
+.concept-banner {
+  display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-3);
+  padding: var(--space-3);
+  background: linear-gradient(135deg, #1b2636, #131b26);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-3);
+}
+.concept-banner h2 { margin: 0 0 6px; font-size: 24px; color: #fff; font-weight: 800; }
+.concept-banner p { margin: 0; color: var(--text-soft); font-size: 14px; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pill {
+  padding: 3px 9px; border-radius: 999px; font-size: 12px;
+  background: rgba(72, 178, 196, 0.12); border: 1px solid rgba(72, 178, 196, 0.35); color: #bfeef5;
+}
+.palette-bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-content: center; }
+.swatch { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-soft); }
+.swatch-chip { height: 34px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); }
+
+.stage-panel { display: none; }
+.stage-panel.active { display: block; }
+
+/* 1. 전술 디오라마 메인 시안 */
+.game-frame {
+  border: 3px solid var(--wood);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 22px 54px rgba(0,0,0,0.62);
+}
+.ingame-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  padding: 10px 16px;
+  background: #121a24;
+  border-bottom: 1.5px solid var(--border);
+}
+.hud-cluster { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.hud-date { font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 0.03em; }
+.dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; vertical-align: middle; }
+
+.battle-stage { display: grid; grid-template-columns: 1fr 360px; min-height: 520px; }
+.diorama-canvas { position: relative; overflow: hidden; background: #0c121a; }
+.diorama-canvas img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.unit-tag {
+  position: absolute; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 10px; border-radius: 6px;
+  background: rgba(16, 23, 32, 0.9);
+  border: 2px solid var(--gold);
+  color: #fff; font-size: 12px; font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.6);
+}
+.unit-tag.enemy { border-color: var(--accent); }
+.unit-tag.active { box-shadow: 0 0 0 3px rgba(234, 185, 84, 0.35), 0 8px 20px rgba(0,0,0,0.7); }
+
+.inspector {
+  background: var(--surface);
+  border-left: 1.5px solid var(--border);
+  padding: 16px; display: flex; flex-direction: column; gap: 12px;
+}
+.officer-card {
+  display: flex; align-items: center; gap: 12px; padding: 10px;
+  background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 8px;
+}
+.officer-card img { width: 66px; height: 66px; border-radius: 8px; object-fit: cover; border: 2px solid var(--accent); }
+.badge-sharp {
+  display: inline-block; padding: 2px 7px; border-radius: 4px;
+  background: rgba(224, 83, 60, 0.18); border: 1px solid var(--accent);
+  color: #ffb2a6; font-size: 12px; font-weight: 700;
+}
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat-cell {
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap;
+}
+.stat-cell span { color: var(--text-soft); }
+.cmd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+.cmd-card { text-align: left; padding: 10px; }
+.cmd-card strong { display: block; font-size: 13px; }
+.cmd-card small { color: var(--text-mute); font-size: 12px; }
+
+/* 2. 장수 목판 그래픽 */
+.portrait-showcase {
+  display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: var(--space-3);
+  background: var(--surface); border: 2px solid var(--border); border-radius: 12px; padding: var(--space-3);
+}
+.portrait-frame { border-radius: 10px; overflow: hidden; border: 2px solid var(--accent); }
+.portrait-frame img { width: 100%; height: auto; display: block; }
+.bio-col { display: flex; flex-direction: column; gap: 14px; }
+.bar-row { display: grid; grid-template-columns: 44px 1fr 34px; align-items: center; gap: 10px; font-size: 13px; }
+.bar-track { height: 9px; background: rgba(255,255,255,0.08); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #e0533c, #f29d52); }
+.bar-fill.cyan { background: linear-gradient(90deg, #2d8d9e, #6fd3e3); }
+
+/* 3. 전략 작전 지도 시안 */
+.war-table {
+  display: grid; grid-template-columns: 1fr 320px; gap: var(--space-3);
+  background: var(--surface); border: 2px solid var(--wood); border-radius: 12px; padding: var(--space-3);
+}
+.table-grid {
+  background: radial-gradient(circle at 48% 50%, #203144, #131c28);
+  border: 2px solid rgba(234, 185, 84, 0.35);
+  border-radius: 8px; padding: 16px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+}
+.hex-city {
+  padding: 12px; border-radius: 8px; background: rgba(16, 23, 32, 0.85);
+  border: 1.5px solid var(--border); display: flex; flex-direction: column; gap: 4px;
+}
+.hex-city strong { font-size: 14px; }
+
+/* 4. 모바일 */
+.mobile-wrap { display: flex; justify-content: center; padding: 10px 0; }
+.phone-shell {
+  width: 390px; max-width: 100%; border: 2px solid var(--gold);
+  border-radius: 24px; overflow: hidden; background: var(--bg);
+  box-shadow: 0 20px 48px rgba(0,0,0,0.7);
+}
+.phone-map { position: relative; height: 270px; overflow: hidden; }
+.phone-map img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.phone-sheet { padding: 14px; background: var(--surface); border-top: 2px solid var(--accent); }
+.phone-nav { display: grid; grid-template-columns: repeat(4, 1fr); background: #0d131b; border-top: 1px solid var(--border); }
+.phone-nav button { border: none; border-radius: 0; background: transparent; color: var(--text-soft); padding: 11px 4px; font-size: 12px; }
+.phone-nav button.end { background: linear-gradient(180deg, #e85d46, #b83320); color: #fff; font-weight: 700; }
+
+.note-box {
+  margin-top: var(--space-3); padding: 14px 18px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 14px; color: var(--text-soft);
+}
+.note-box strong { color: var(--gold); }
+
+@media (max-width: 960px) {
+  .concept-banner, .battle-stage, .portrait-showcase, .war-table { grid-template-columns: 1fr; }
+  .inspector { border-left: none; border-top: 1.5px solid var(--border); }
+  .diorama-canvas { min-height: 300px; }
+  .table-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="top-hud">
+  <div class="brand-group">
+    <span class="concept-tag">방향 C · 전술작전반</span>
+    <h1 class="title-mark">삼국지: 동아쟁패</h1>
+  </div>
+  <nav class="view-tabs" aria-label="시안 보기 전환">
+    <button type="button" class="active" data-view="battle">디오라마 전투 HUD</button>
+    <button type="button" data-view="portrait">목판 그래픽 초상</button>
+    <button type="button" data-view="map">전술 작전반 지도</button>
+    <button type="button" data-view="mobile">모바일 화면</button>
+  </nav>
+</header>
+
+<main class="wrap">
+  <section class="concept-banner">
+    <div>
+      <h2>전술 목판·디오라마 (Tactical Woodblock &amp; War Table)</h2>
+      <p><em>트라이앵글 스트래티지</em>와 현대 목판 그래픽 노블, 고급 테이블탑 워게임 작전반을 결합했습니다. 선명한 먹선·셀 셰이딩 초상화와 입체 성곽·부대 말 디자인으로, <strong>PC는 물론 작은 모바일 화면에서도 압도적인 판독성과 세련된 인디 대작 감성</strong>을 줍니다.</p>
+      <div class="pill-row">
+        <span class="pill">목판·그래픽 노블 굵은 윤곽선</span>
+        <span class="pill">호두나무·군청 작전반 UI</span>
+        <span class="pill">작은 모바일 화면에서도 초선명</span>
+        <span class="pill">전술 전투 몰입감 최상</span>
+      </div>
+    </div>
+    <div class="palette-bar" aria-label="색상 팔레트">
+      <div class="swatch"><div class="swatch-chip" style="background:#101720"></div><span>군청 작전반</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#5e3f25"></div><span>호두나무 틀</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#e0533c"></div><span>전술 주홍</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#eab954"></div><span>깃발 황금</span></div>
+      <div class="swatch"><div class="swatch-chip" style="background:#48b2c4"></div><span>해로 청옥</span></div>
+    </div>
+  </section>
+
+  <!-- 1. 디오라마 전투 -->
+  <section class="stage-panel active" data-panel="battle">
+    <div class="game-frame">
+      <div class="ingame-bar">
+        <div class="hud-cluster">
+          <span class="hud-date">안시성 공방전 · 4 / 20일</span>
+          <span><span class="dot" style="background:var(--f-gog)"></span> 고구려 12,400</span>
+          <span><span class="dot" style="background:var(--f-tan)"></span> 당 16,200</span>
+        </div>
+        <div class="hud-cluster">
+          <button type="button" class="cyan">직접 지휘</button>
+          <button type="button" class="primary">위임 전환</button>
+        </div>
+      </div>
+      <div class="battle-stage">
+        <div class="diorama-canvas">
+          <img src="assets/scene-battle-c.jpg" alt="전술 작전반 공성전 디오라마 컨셉 아트" />
+          <button type="button" class="unit-tag active" style="left:45%;top:72%" data-unit="gaema">
+            <span class="dot" style="background:var(--f-gog)"></span>개마무사 · 4,800
+          </button>
+          <button type="button" class="unit-tag enemy" style="left:61%;top:44%" data-unit="gate">
+            <span class="dot" style="background:var(--f-tan)"></span>성문 HP 62%
+          </button>
+          <button type="button" class="unit-tag" style="left:21%;top:57%" data-unit="archer">
+            <span class="dot" style="background:var(--f-gog)"></span>궁병대 · 3,200
+          </button>
+        </div>
+        <aside class="inspector">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong id="u-title-c" style="font-size:18px">개마무사 (鎧馬武士)</strong>
+            <span class="badge-sharp" id="u-tag-c">아군 차례</span>
+          </div>
+          <div class="officer-card">
+            <img src="assets/portrait-gyebaek-c.jpg" alt="백제 계백 목판 그래픽 초상" />
+            <div>
+              <div style="font-size:12px;color:var(--gold)">목판 셀 셰이딩 초상 샘플 · 백제 계백</div>
+              <strong style="font-size:15px">은화관 · 자색 찰갑</strong>
+              <div style="font-size:12px;color:var(--text-soft)">통솔 91 · 무력 95 · 사울아비</div>
+            </div>
+          </div>
+          <div class="stat-grid" id="u-stats-c">
+            <div class="stat-cell"><span>병력</span><strong>4,800 / 5,000</strong></div>
+            <div class="stat-cell"><span>사기 / 훈련</span><strong>92 / 86</strong></div>
+            <div class="stat-cell"><span>이동력</span><strong>4칸 (기병)</strong></div>
+            <div class="stat-cell"><span>특수</span><strong>원거리 -45%</strong></div>
+          </div>
+          <div class="cmd-grid">
+            <button type="button" class="primary">돌격 (1.5배)</button>
+            <button type="button" class="cyan">공성</button>
+            <button type="button">일기토 신청</button>
+            <button type="button">방어 태세</button>
+          </div>
+          <div style="font-size:12px;color:var(--text-mute);margin-top:auto">전장 위 부대 태그를 클릭하면 세부 정보가 바뀝니다.</div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 목판 그래픽 초상 -->
+  <section class="stage-panel" data-panel="portrait">
+    <div class="portrait-showcase">
+      <div class="portrait-frame">
+        <img src="assets/portrait-gyebaek-c.jpg" alt="백제 계백 장군 현대 목판 그래픽 일러스트" />
+      </div>
+      <div class="bio-col">
+        <div>
+          <span class="badge-sharp">백제 · 달솔(達率 · 2품)</span>
+          <h2 style="margin:8px 0 4px;font-size:28px;font-weight:800">계백 <span style="font-size:16px;color:var(--text-mute);font-weight:400">階伯</span></h2>
+          <p style="margin:0;color:var(--text-soft);font-size:14px">백제 6품 이상 귀족의 상징인 <strong>은화관(銀花冠)</strong>과 자색 공복·찰갑을 현대 목판·코믹스 스타일의 강렬한 먹선과 주홍 역광으로 그렸습니다. 크기를 40px로 줄여도 표정과 관모 실루엣이 뭉개지지 않아 모바일 UI에 특히 강력합니다.</p>
+        </div>
+        <div style="display:grid;gap:8px">
+          <div class="bar-row"><span>통솔</span><div class="bar-track"><div class="bar-fill" style="width:91%"></div></div><strong>91</strong></div>
+          <div class="bar-row"><span>무력</span><div class="bar-track"><div class="bar-fill" style="width:95%"></div></div><strong>95</strong></div>
+          <div class="bar-row"><span>지력</span><div class="bar-track"><div class="bar-fill cyan" style="width:76%"></div></div><strong>76</strong></div>
+          <div class="bar-row"><span>정치</span><div class="bar-track"><div class="bar-fill cyan" style="width:58%"></div></div><strong>58</strong></div>
+          <div class="bar-row"><span>매력</span><div class="bar-track"><div class="bar-fill" style="width:88%"></div></div><strong>88</strong></div>
+        </div>
+        <div style="padding:12px;border-radius:8px;border:1px solid var(--border-strong);background:rgba(234,185,84,0.08)">
+          <strong style="color:var(--gold)">국가 특수 병과 · 사울아비(親衛)</strong>
+          <div style="font-size:14px;color:var(--text-soft);margin-top:4px">성내 피해 -30%, 반격 +60%, 사기 40 미만 불락. 왕경 사비·웅진에서 충성 80 이상 장수 편성.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 전술 작전반 지도 -->
+  <section class="stage-panel" data-panel="map">
+    <div class="war-table">
+      <div class="table-grid">
+        <div class="hex-city" style="border-color:var(--f-gog)"><span style="font-size:12px;color:#8cb9f5">고구려</span><strong>평양 · 안시성</strong><span style="font-size:12px;color:var(--text-soft)">요동 방어선 · 개마무사</span></div>
+        <div class="hex-city" style="border-color:var(--f-bae)"><span style="font-size:12px;color:#ff9b8b">백제</span><strong>사비 · 웅진</strong><span style="font-size:12px;color:var(--text-soft)">서해 상국 · 사울아비</span></div>
+        <div class="hex-city" style="border-color:var(--f-sil)"><span style="font-size:12px;color:#f4d382">신라(가야)</span><strong>금성 · 대가야</strong><span style="font-size:12px;color:var(--text-soft)">골품제 · 화랑 · 우산/독도</span></div>
+        <div class="hex-city" style="border-color:var(--f-tan)"><span style="font-size:12px;color:#cfa9f5">당</span><strong>유주 · 등주</strong><span style="font-size:12px;color:var(--text-soft)">원령포 · 현갑기병</span></div>
+        <div class="hex-city" style="border-color:var(--f-wa)"><span style="font-size:12px;color:#7de0b0">왜</span><strong>아스카 · 쓰쿠시</strong><span style="font-size:12px;color:var(--text-soft)">관위 12계 · 무사 · 수군</span></div>
+        <div class="hex-city" style="border-color:var(--cyan)"><span style="font-size:12px;color:#93e1ee">동해 도서</span><strong>울릉도 · 독도</strong><span style="font-size:12px;color:var(--text-soft)">하슬라 해로 연결</span></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <strong style="font-size:18px;color:var(--gold)">입체 작전반 전략 맵</strong>
+        <p style="margin:0;font-size:13px;color:var(--text-soft)">지도 전체를 호두나무 테두리의 군청 전략 작전반으로 꾸미고, 도시를 입체 기물(성채·항구·깃발)로 올려놓는 방식입니다. 영토 경계와 해로(청옥 점선)가 명확히 구분됩니다.</p>
+        <button type="button" class="primary" style="margin-top:auto">작전 회의 열기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 모바일 -->
+  <section class="stage-panel" data-panel="mobile">
+    <div class="mobile-wrap">
+      <div class="phone-shell">
+        <div class="ingame-bar" style="padding:8px 12px">
+          <span class="hud-date" style="font-size:13px">660년 3월 · 백제</span>
+          <span class="badge-sharp">황산벌 전투</span>
+        </div>
+        <div class="phone-map">
+          <img src="assets/scene-battle-c.jpg" alt="모바일 디오라마 전투" />
+          <span class="unit-tag active" style="left:46%;top:72%;padding:4px 8px;font-size:12px">개마무사 4,800</span>
+        </div>
+        <div class="phone-sheet">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <img src="assets/portrait-gyebaek-c.jpg" alt="계백" style="width:48px;height:48px;border-radius:8px;border:2px solid var(--accent);object-fit:cover" />
+            <div>
+              <strong style="font-size:15px">계백 · 사울아비</strong>
+              <div style="font-size:12px;color:var(--text-soft)">병력 5,000 · 사기 95 · 반격 +60%</div>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+            <button type="button" class="primary" style="padding:10px">돌격</button>
+            <button type="button" class="cyan" style="padding:10px">일기토</button>
+          </div>
+        </div>
+        <div class="phone-nav">
+          <button type="button">이동</button>
+          <button type="button">책략</button>
+          <button type="button">부대</button>
+          <button type="button" class="end">위임</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="note-box">
+    <strong>방향 C 적용 방안:</strong> 군청·목재 작전반 UI와 선명한 목판 셀 셰이딩 초상화, 아이소메트릭 느낌의 입체 성곽·부대 말 토큰으로 개편합니다. 저해상도·작은 모바일 화면에서도 버튼과 유닛 상태가 가장 빠르게 읽히며, 전투 화면의 시각적 타격감을 크게 높일 수 있습니다.
+  </div>
+</main>
+
+<script>
+(function() {
+  var UNITS = {
+    gaema: { title: '개마무사 (鎧馬武士)', tag: '아군 차례', stats: [['병력','4,800 / 5,000'],['사기 / 훈련','92 / 86'],['이동력','4칸 (기병)'],['특수','원거리 -45%']] },
+    gate: { title: '산성 성문 (門)', tag: '공성 대상', stats: [['성문 내구도','620 / 1,000'],['수비 보너스','방어 +25%'],['내응 여부','없음'],['함락 효과','성내 진입 개방']] },
+    archer: { title: '고구려 궁병대 (弓)', tag: '대기 중', stats: [['병력','3,200 / 3,500'],['사기 / 훈련','84 / 80'],['사거리','3칸 (일제사격)'],['날씨 영향','맑음 (정상)']] }
+  };
+
+  document.querySelectorAll('.view-tabs button').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var v = btn.getAttribute('data-view');
+      document.querySelectorAll('.view-tabs button').forEach(function(b) { b.classList.toggle('active', b === btn); });
+      document.querySelectorAll('.stage-panel').forEach(function(p) { p.classList.toggle('active', p.getAttribute('data-panel') === v); });
+    });
+  });
+
+  document.querySelectorAll('.unit-tag[data-unit]').forEach(function(el) {
+    el.addEventListener('click', function() {
+      var u = UNITS[el.getAttribute('data-unit')];
+      if (!u) return;
+      document.querySelectorAll('.unit-tag[data-unit]').forEach(function(x) { x.classList.toggle('active', x === el); });
+      document.getElementById('u-title-c').textContent = u.title;
+      document.getElementById('u-tag-c').textContent = u.tag;
+      document.getElementById('u-stats-c').innerHTML = u.stats.map(function(row) {
+        return '<div class="stat-cell"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>';
+      }).join('');
+    });
+  });
+})();
+</script>
+</body>
+</html>

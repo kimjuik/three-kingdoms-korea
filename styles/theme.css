@@ -1,0 +1,294 @@
+:root {
+  /* 방향 A: 현대 사극 수묵·금박 (Modern Ink & Gold) */
+  --bg-obsidian: #090b0f;
+  --bg-ink: #0d1016;
+  --bg-lacquer: #131720;
+  --bg-lacquer-2: #1b212e;
+  --paper: #141821;
+  --paper-2: #1b202c;
+  --paper-3: #242b3a;
+  --paper-card: rgba(24, 29, 41, 0.9);
+  --glass: rgba(15, 19, 27, 0.84);
+  --glass-strong: rgba(13, 16, 23, 0.94);
+
+  --ink: #efe9dc;
+  --ink-soft: #c8beaa;
+  --ink-mute: #8e8575;
+  --border: rgba(212, 175, 100, 0.24);
+  --border-strong: rgba(212, 175, 100, 0.5);
+
+  --seal: #c93f34;
+  --seal-dark: #8c1f18;
+  --gold: #d4af64;
+  --gold-light: #f3dba0;
+  --gold-deep: #8b6928;
+  --jade: #3ca37c;
+  --sea: #0b1620;
+  --sea-deep: #071018;
+  --good: #52c48c;
+  --bad: #e3655b;
+  --warn: #e6a945;
+
+  --f-goguryeo: #4e8de3;
+  --f-baekje: #d95248;
+  --f-silla: #e3b242;
+  --f-tang: #a470cf;
+  --f-wa: #3eb57a;
+  --f-neutral: #8e8a80;
+
+  --font-serif: 'Noto Serif KR', 'AppleMyungjo', 'Batang', Georgia, serif;
+  --font-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+  --radius: 8px;
+  --shadow: 0 12px 34px rgba(0, 0, 0, 0.58);
+  --shadow-sm: 0 4px 14px rgba(0, 0, 0, 0.36);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-obsidian);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.48;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input, select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #232a39, #181d28);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+  font-weight: 500;
+  transition: transform 0.08s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+button:hover:not(:disabled) {
+  background: linear-gradient(180deg, #2d3548, #1e2534);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px rgba(212, 175, 100, 0.18);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button.btn-primary {
+  background: linear-gradient(180deg, #c93f34, #8f221a);
+  border-color: rgba(243, 180, 140, 0.45);
+  color: #fff8ee;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(176, 40, 30, 0.35);
+}
+button.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #db493d, #a12920);
+  border-color: var(--gold-light);
+}
+
+button.btn-gold {
+  background: linear-gradient(180deg, #e5c06d, #b5862e);
+  border-color: #f4dfab;
+  color: #161108;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(212, 175, 100, 0.25);
+}
+button.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f2cf7e, #c49337);
+}
+
+button.btn-dark {
+  background: linear-gradient(180deg, rgba(36, 42, 56, 0.92), rgba(20, 24, 34, 0.96));
+  border-color: var(--border);
+  color: #efe7d5;
+}
+button.btn-dark:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(48, 56, 74, 0.96), rgba(27, 32, 44, 0.98));
+  border-color: var(--gold-light);
+}
+
+button.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-soft);
+}
+button.btn-ghost:hover:not(:disabled) {
+  background: rgba(212, 175, 100, 0.1);
+  border-color: var(--border);
+  color: var(--gold-light);
+}
+
+button.btn-sm {
+  padding: 4px 9px;
+  font-size: 12px;
+}
+
+.serif { font-family: var(--font-serif); }
+
+/* 수묵·금박 유리 옻칠 패널 */
+.paper-panel {
+  background:
+    linear-gradient(180deg, rgba(24, 29, 41, 0.94), rgba(15, 19, 27, 0.96));
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(243, 219, 160, 0.14), var(--shadow);
+  border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+}
+
+.card {
+  background: var(--paper-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+
+/* 주홍 인장 배지 */
+.seal-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #e05548;
+  color: #ff9c92;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 1.25;
+  background: rgba(201, 63, 52, 0.18);
+  letter-spacing: 0.04em;
+}
+
+.faction-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.45);
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.tag.good { background: rgba(60, 163, 124, 0.18); border-color: rgba(82, 196, 140, 0.48); color: #8fe6ba; }
+.tag.bad { background: rgba(201, 63, 52, 0.2); border-color: rgba(227, 101, 91, 0.5); color: #ffaba3; }
+.tag.gold { background: rgba(212, 175, 100, 0.16); border-color: rgba(212, 175, 100, 0.5); color: var(--gold-light); }
+.tag.elite { background: rgba(164, 112, 207, 0.22); border-color: rgba(190, 142, 232, 0.52); color: #e2c5ff; font-weight: 700; }
+
+/* 능력치 바 */
+.stat-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 28px;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.stat-bar {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 100, 0.18);
+}
+.stat-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #9c742b, #e3bc69);
+  border-radius: 3px;
+}
+.stat-fill.high { background: linear-gradient(90deg, #b83228, #ee6455); }
+.stat-fill.good { background: linear-gradient(90deg, #2d8764, #59cc9d); }
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-strong), transparent);
+  margin: 9px 0;
+}
+
+.muted { color: var(--ink-mute); }
+.text-good { color: var(--good); }
+.text-bad { color: var(--bad); }
+.text-warn { color: var(--warn); }
+
+/* 스크롤바 */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.22); }
+::-webkit-scrollbar-thumb { background: rgba(212, 175, 100, 0.34); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(212, 175, 100, 0.62); }
+
+/* 입력 요소 */
+input[type="range"] {
+  accent-color: var(--gold);
+  width: 100%;
+}
+select, input[type="text"], input[type="number"] {
+  background: #10141c;
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  padding: 5px 8px;
+}
+select option {
+  background: #141821;
+  color: #efe9dc;
+}
+
+/* 토스트 */
+.toast-root {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+  max-width: min(92vw, 480px);
+}
+.toast {
+  background: rgba(14, 17, 24, 0.95);
+  color: #f6efe0;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 9px 15px;
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(8px);
+  animation: toastIn 0.2s ease;
+}
+.toast.good { border-color: #52c48c; }
+.toast.bad { border-color: #e3655b; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
