@@ -79,6 +79,13 @@ export function resolveJosa(text) {
         const open = s.lastIndexOf('(', i);
         if (open >= 0) i = open - 1;
       }
+      // 바로 앞이 수면 그 수를 한자음으로 읽은 끝받침으로 정한다 (1,087 → 천팔십칠 → 이, 52 → 오십이 → 가)
+      let k = i;
+      while (k >= 0 && /[\d,]/.test(s[k])) k--;
+      if (k < i && /\d/.test(s[k + 1])) {
+        if (euro) return numeralBatchim(s.slice(0, i + 1)) ? '으로' : '로';
+        return numeralBatchim(s.slice(0, i + 1)) ? a : b;
+      }
       while (i >= 0 && !isHangul(s[i])) i--;
       if (i < 0) return b || '로';
       const batchim = (s.charCodeAt(i) - 0xac00) % 28;
@@ -112,17 +119,24 @@ export function gradeText(v, table) {
 }
 
 /**
+ * 숫자로 끝난 말의 받침 유무. 수는 한자음으로 읽으니 0·1·3·6·7·8(영·일·삼·육·칠·팔)과
+ * 10·100·1000·10000 단위(십·백·천·만)에는 받침이 있다. 즉 끝자리가 0·1·3·6·7·8이면 받침이 있다
+ */
+function numeralBatchim(w) {
+  const d = w[w.length - 1];
+  return '013678'.includes(d);
+}
+
+/**
  * 한국어 조사 선택. kind: '이가' | '을를' | '은는' | '으로로' | '아야' | '과와'
  * 받침 유무에 따라 올바른 조사를 돌려준다.
  */
 export function josa(word, kind) {
   const w = String(word ?? '');
   const code = w.charCodeAt(w.length - 1);
-  if (!(code >= 0xac00 && code <= 0xd7a3)) {
-    // 한글이 아니면 받침 없음으로 간주 (숫자는 발음 규칙이 복잡하지만 게임 텍스트에는 드물다)
-    return kind === '으로로' ? '로' : kind[1];
-  }
-  const has = (code - 0xac00) % 28 > 0;
+  const has = /\d/.test(w[w.length - 1] || '') ? numeralBatchim(w)
+    : code >= 0xac00 && code <= 0xd7a3 ? (code - 0xac00) % 28 > 0
+    : false; // 한글도 숫자도 아니면 받침 없음으로 간주한다
   switch (kind) {
     case '이가': return has ? '이' : '가';
     case '을를': return has ? '을' : '를';

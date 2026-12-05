@@ -14,8 +14,10 @@ import { saveToSlot, loadFromSlot, listSlots, AUTOSAVE_SLOT } from '../engine/sa
 import { esc, fmtMan, resolveJosa } from '../core/util.js';
 import { renderPortrait } from './portrait.js';
 import { StrategyMap } from './map.js';
-import { renderCityTab, renderOfficersTab, renderFactionsTab, renderCodexTab, renderLogTab } from './panels.js';
+import { renderCityTab, renderOfficersTab, renderFactionsTab, renderLogTab } from './panels.js';
 import { openCommandModal } from './commandModal.js';
+import { cancelOrder, takeResults } from '../engine/orders.js';
+import { showResultPopups, clearResultPopups } from './popups.js';
 import { spyOriginFor, SPY_COST } from '../engine/intel.js';
 import { BattleView } from './battle.js';
 import {
@@ -34,11 +36,10 @@ const ui = {
   selectedCity: null,
   selectedArmyId: null,
   fieldMode: null, // null | 'move' | 'attack' | 'charge' | 'volley' | 'confuse' | 'duel' | 'siege'
-  sideTab: 'city', // 'city' | 'officers' | 'factions' | 'codex' | 'log'
+  sideTab: 'city', // 'city' | 'officers' | 'factions' | 'log'
   cmdCat: 'develop',
   officerFilter: 'player',
   officerSort: 'lead',
-  codexFaction: 'goguryeo',
   drawerOpen: false, // 모바일 하단 시트
   map: null,
   battleView: null,
@@ -67,6 +68,7 @@ function renderTitle() {
   if (ui.battleView) { ui.battleView.destroy(); ui.battleView = null; }
   ui.map?.destroy();
   ui.map = null;
+  clearResultPopups();
   const slots = listSlots();
   const hasAuto = slots.some((s) => s.slot === AUTOSAVE_SLOT && !s.empty && !s.broken && !s.outdated);
   const hasAnySave = slots.some((s) => !s.empty && !s.broken && !s.outdated);
@@ -138,11 +140,10 @@ function renderTitle() {
       <div class="title-eyebrow">EAST ASIA 7TH CENTURY · GRAND STRATEGY</div>
       <h1 class="title-main">삼국지: 동아쟁패</h1>
       <p class="title-sub">고구려 · 백제 · 신라(가야) · 당 · 왜 — 7세기 의관 고증과 회화로 그린 전략 지도·전술 전장</p>
-      <div class="title-actions">
+      ${hasAuto || hasAnySave ? `<div class="title-actions">
         ${hasAuto ? `<button type="button" class="btn-gold" data-continue>이어하기 (자동 저장)</button>` : ''}
         ${hasAnySave ? `<button type="button" class="btn-dark" data-open-load>저장 불러오기</button>` : ''}
-        <button type="button" class="btn-dark" data-open-help>게임 안내</button>
-      </div>
+      </div>` : ''}
     </div>
 
     <div class="setup-box paper-panel">
@@ -201,23 +202,25 @@ function renderTitle() {
       onLoaded: (st) => { closeModal(); enterMainGame(st); },
     }));
   }
-  appRoot.querySelector('[data-open-help]').addEventListener('click', () => openHelpModal(modalRoot, closeModal));
 }
 
 // ───────────────────────── 메인 전략 화면 (원맵 지휘) ─────────────────────────
 function enterMainGame(state) {
+  const s = state;
   ui.state = state;
   ui.screen = 'main';
   ui.selectedCity = defaultHomeCity(state);
   ui.selectedArmyId = null;
   ui.fieldMode = null;
   ui.sideTab = 'city';
-  ui.codexFaction = state.player || 'goguryeo';
   ui.drawerOpen = false;
   mountMainShell();
+  clearResultPopups();
   ui.map.centerOn(ui.selectedCity, ui.map.homeZoom());
   syncMainView();
   checkPendingHooks();
+  // 턴이 바뀌자마자 묶인 자동 저장을 불러온 경우: 아직 보지 않은 지난달 명령 결과를 띄운다
+  if (ui.screen === 'main' && s.pending.stage === 'idle') playOrderResults();
 }
 
 function mountMainShell() {
@@ -250,7 +253,6 @@ function mountMainShell() {
           <button type="button" data-tab="city">도시</button>
           <button type="button" data-tab="officers">장수</button>
           <button type="button" data-tab="factions">세력</button>
-          <button type="button" data-tab="codex">의관</button>
           <button type="button" data-tab="log">기록</button>
         </nav>
         <div class="side-body" data-side-body></div>
@@ -260,7 +262,6 @@ function mountMainShell() {
       <button type="button" data-mob-tab="city"><span>🏯</span><span>도시</span></button>
       <button type="button" data-mob-tab="officers"><span>👤</span><span>장수</span></button>
       <button type="button" data-mob-tab="factions"><span>🚩</span><span>세력</span></button>
-      <button type="button" data-mob-tab="codex"><span>👑</span><span>의관</span></button>
       <button type="button" class="turn-end-mob" data-end-turn><span>▶</span><span>턴 종료</span></button>
     </nav>
   `;
@@ -618,13 +619,12 @@ function syncSidePanel() {
     el.classList.toggle('active', ui.drawerOpen && el.getAttribute('data-mob-tab') === ui.sideTab);
   });
 
-  const tabTitles = { city: '도시 명령', officers: '장수 목록', factions: '세력 · 외교', codex: '의관 · 관등 도감', log: '역사 기록' };
+  const tabTitles = { city: '도시 명령', officers: '장수 목록', factions: '세력 · 외교', log: '역사 기록' };
   drawerTitle.textContent = tabTitles[ui.sideTab] || '정보';
 
   if (ui.sideTab === 'city') body.innerHTML = renderCityTab(ui.state, ui.selectedCity, ui.cmdCat);
   else if (ui.sideTab === 'officers') body.innerHTML = renderOfficersTab(ui.state, ui.officerFilter, ui.officerSort);
   else if (ui.sideTab === 'factions') body.innerHTML = renderFactionsTab(ui.state);
-  else if (ui.sideTab === 'codex') body.innerHTML = renderCodexTab(ui.codexFaction);
   else if (ui.sideTab === 'log') body.innerHTML = renderLogTab(ui.state);
 
   body.querySelectorAll('[data-cmd-cat]').forEach((el) => el.addEventListener('click', () => {
@@ -652,6 +652,12 @@ function syncSidePanel() {
         syncMainView();
         return;
       }
+      // 한 달 짜리 명령은 접수만 되었다. 효과와 결과는 턴 종료에 온다
+      if (res.data?.ordered) {
+        toast(res.msgs[0], 'neutral');
+        syncMainView();
+        return;
+      }
       if (res.msgs && res.msgs.length) toast(res.msgs[0], res.tone || 'neutral');
       if (cmdId === 'attack' && res.data?.battle) {
         enterBattle(res.data.battle);
@@ -662,6 +668,13 @@ function syncSidePanel() {
   }, opts);
 
   body.querySelectorAll('[data-run-cmd]').forEach((el) => el.addEventListener('click', () => openCmd(el.getAttribute('data-run-cmd'))));
+
+  // 이번 달 명령 거두기: 비용과 장수의 행동이 돌아온다
+  body.querySelectorAll('[data-cancel-order]').forEach((el) => el.addEventListener('click', () => {
+    const res = cancelOrder(ui.state, Number(el.getAttribute('data-cancel-order')));
+    toast(res.ok ? res.msgs[0] : res.reason, res.ok ? 'neutral' : 'bad');
+    syncMainView();
+  }));
 
   // 남의 성 패널의 "밀정 보내기": 목표와 이웃한 아군 성(없으면 행동할 장수가 가장 많은 아군 성)에서 보낸다
   body.querySelectorAll('[data-spy-city]').forEach((el) => el.addEventListener('click', () => {
@@ -708,10 +721,6 @@ function syncSidePanel() {
     syncSidePanel();
   });
 
-  body.querySelectorAll('[data-codex-faction]').forEach((el) => el.addEventListener('click', () => {
-    ui.codexFaction = el.getAttribute('data-codex-faction');
-    syncSidePanel();
-  }));
 }
 
 // ───────────────────────── 턴 진행 / 이벤트 연결 ─────────────────────────
@@ -754,15 +763,17 @@ function advanceTurnPipeline() {
       }
       const news = takeNews(s);
       const report = s.pending.report || [];
+      // 천하 소식 창을 먼저 보여 주고, 닫으면 지난달 명령 결과가 작은 팝업으로 차례로 뜬다
       const showReport = () => {
         if (ui.screen !== 'main') return;
         if (news.length || report.length) {
           openTurnReportModal(modalRoot, s, report, news, () => {
             closeModal();
+            playOrderResults();
             checkPendingHooks();
           });
         } else {
-          toast(`${s.turn.year}년 ${s.turn.month}월이 되었습니다.`);
+          if (!playOrderResults()) toast(`${s.turn.year}년 ${s.turn.month}월이 되었습니다.`);
           checkPendingHooks();
         }
       };
@@ -770,6 +781,16 @@ function advanceTurnPipeline() {
       return;
     }
   }
+}
+
+/** 지난달에 접수한 명령의 결과를 작은 팝업으로 보여 준다. 한 번 보여 주면 결과는 비운다 */
+function playOrderResults() {
+  const s = ui.state;
+  if (!s || ui.screen !== 'main') return false;
+  const results = takeResults(s);
+  if (!results.length) return false;
+  showResultPopups(s, results);
+  return true;
 }
 
 /**

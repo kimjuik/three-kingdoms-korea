@@ -18,6 +18,19 @@ test('조사 자리표시자는 앞말의 받침에 맞게 정리된다', () => 
   assert.equal(resolveJosa('영주(을)를 공격합니다.'), '영주를 공격합니다.');
 });
 
+test('수로 끝난 말은 한자음으로 읽어 조사를 고른다', () => {
+  assert.equal(resolveJosa('곡식 1,087이(가) 창고에 쌓였습니다.'), '곡식 1,087이 창고에 쌓였습니다.');
+  assert.equal(resolveJosa('금 450이(가) 들어왔습니다.'), '금 450이 들어왔습니다.');
+  assert.equal(resolveJosa('식량 52을(를) 얻었습니다.'), '식량 52를 얻었습니다.');
+  assert.equal(resolveJosa('병사 9을(를) 모았다.'), '병사 9를 모았다.');
+  assert.equal(resolveJosa('52(으로)로 나누었다.'), '52로 나누었다.');
+  assert.equal(resolveJosa('10(으로)로 나누었다.'), '10으로 나누었다.');
+  // 수가 아니면 앞 낱말의 받침으로 정한다
+  assert.equal(resolveJosa('식량 3,000명을(를) 얻었습니다.'), '식량 3,000명을 얻었습니다.');
+  assert.equal(withJosa('52', '이가'), '52가');
+  assert.equal(withJosa('100', '이가'), '100이');
+});
+
 test('esc는 HTML 특수문자를 막고 조사도 함께 정리한다', () => {
   assert.equal(esc('<b>보장왕</b>이(가) 온다'), '&lt;b&gt;보장왕&lt;/b&gt;이 온다');
   assert.equal(esc(null), '');

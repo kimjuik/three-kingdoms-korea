@@ -292,3 +292,75 @@ select option {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* 턴 종료 뒤 지난달 명령 결과 팝업: 지도 오른쪽 위에 차례로 떠오른다. 창(모달)보다 아래라 열린 창에 가리지 않는다 */
+.result-root {
+  position: fixed;
+  top: 62px;
+  right: 14px;
+  width: 344px;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 7px;
+  pointer-events: none;
+}
+.result-pop {
+  width: 100%;
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  background: linear-gradient(180deg, rgba(24, 29, 41, 0.96), rgba(15, 19, 27, 0.97));
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius);
+  padding: 8px 11px 8px 9px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+  animation: resultIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.result-pop .officer-portrait { width: 40px; height: 40px; }
+.result-pop.good { border-left-color: var(--good); }
+.result-pop.bad { border-left-color: var(--bad); }
+.result-pop.bad .result-pop-text { color: #ffaba3; }
+.result-pop.luck {
+  border-color: var(--gold);
+  border-left-color: var(--gold-light);
+  animation: resultIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), luckGlow 1.8s ease-out 0.35s;
+}
+.result-pop.out { animation: resultOut 0.32s ease forwards; }
+.result-pop-main { flex: 1; min-width: 0; }
+.result-pop-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-mute);
+  margin-bottom: 2px;
+}
+.result-pop-head b { color: var(--ink-soft); }
+.result-pop-luck {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--gold-light);
+  margin-bottom: 2px;
+}
+.result-pop-text { font-size: 12.5px; line-height: 1.45; color: #f6efe0; }
+.result-pop-sub { font-size: 11.5px; line-height: 1.4; color: var(--ink-mute); margin-top: 2px; }
+@keyframes resultIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes resultOut {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes luckGlow {
+  0% { box-shadow: 0 0 0 rgba(243, 219, 160, 0), var(--shadow); }
+  35% { box-shadow: 0 0 24px rgba(243, 219, 160, 0.5), var(--shadow); }
+  100% { box-shadow: 0 0 0 rgba(243, 219, 160, 0), var(--shadow); }
+}

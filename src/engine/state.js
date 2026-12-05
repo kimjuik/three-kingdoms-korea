@@ -396,7 +396,8 @@ export function createGame(opts = {}) {
     log: [],
     // 밀정 보고: intel[세력][도시] = { no, by, city }. 아군이 아닌 나라의 사정은 여기 적힌 것만 보인다 (engine/intel.js)
     intel: {},
-    pending: { stage: 'idle', battles: [], decisions: [], queue: [], report: [], news: [] },
+    // orders: 사람이 접수한 이번 달 명령 (engine/orders.js). results: 턴 종료에 실행한 명령의 결과, 팝업으로 보여 준다
+    pending: { stage: 'idle', battles: [], decisions: [], queue: [], report: [], news: [], orders: [], results: [] },
     stats: { battlesWon: 0, battlesLost: 0, citiesTaken: 0, citiesLost: 0, officersRecruited: 0, officersLost: 0, troopsLost: 0, troopsKilled: 0, months: 0 },
     settings: { events: true, autosave: true, onMapBattle: !!opts.onMapBattle },
     ending: null,

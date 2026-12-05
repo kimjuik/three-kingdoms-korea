@@ -1,10 +1,10 @@
-// 사이드바 및 전체 정보 패널: 도시, 장수, 세력, 외교, 의관·관등 도감, 역사 기록
+// 사이드바 및 전체 정보 패널: 도시, 장수, 세력, 외교, 역사 기록
 import { CITIES, SPEC_NAMES } from '../data/cities.js';
 import { FACTIONS, FACTION_IDS, ALL_FACTION_IDS } from '../data/factions.js';
 import { STAT_KEYS, STAT_NAMES, TRAITS, TROOP_TYPES, ELITE_TYPES } from '../data/constants.js';
-import { RANKS, DRESS_LORE, BONES, BONE_IDS, rankList } from '../data/ranks.js';
 import { ITEMS } from '../data/items.js';
 import { CMD_CATEGORIES, COMMAND_LIST, commandAvailable } from '../engine/commands.js';
+import { ordersOf, orderOfOfficer, describeOrder } from '../engine/orders.js';
 import {
   getCity, getOfficer, stat, officersInCity, roninInCity, idleOfficers, citiesOf,
   officersOfFaction, relation, atWar, allied, factionPower, troopCap, commandCap,
@@ -13,7 +13,7 @@ import {
 import { allArmies, nodeDistance, isOnField, isFieldEnemy } from '../engine/field.js';
 import { cityIntel, intelOfficers, officerSiteKnown, loyaltyKnown, INTEL_MONTHS } from '../engine/intel.js';
 import { esc, fmtNum, fmtMan } from '../core/util.js';
-import { renderPortrait, renderRankSample } from './portrait.js';
+import { renderPortrait } from './portrait.js';
 
 function statBarHtml(label, val) {
   const cls = val >= 85 ? 'high' : val >= 70 ? 'good' : '';
@@ -38,8 +38,10 @@ export function renderOfficerRow(state, o, opts = {}) {
   const mine = o.faction === state.player;
   const actedCls = o.acted && mine && !onField ? ' acted' : '';
   // 남의 장수가 다쳤는지, 충성이 어떤지는 알 수 없다
+  const order = mine ? orderOfOfficer(state, o.id) : null;
   const statusTag = onField && mine ? `<span class="tag gold">⚔ 출전 중</span>`
     : o.injury > 0 && (mine || !o.faction) ? `<span class="tag bad">부상 ${o.injury}월</span>`
+    : order ? `<span class="tag gold">명령: ${esc(describeOrder(state, order).name)}</span>`
     : o.acted && mine ? `<span class="tag">행동 완료</span>` : '';
   const selectedCls = opts.selected ? ' selected' : '';
   return `<div class="officer-item${actedCls}${selectedCls}" data-officer="${o.id}">
@@ -140,6 +142,23 @@ export function renderCityTab(state, cityId, cmdCat) {
     }
   }
 
+  // 이번 달에 접수한 명령: 턴 종료 때 실행된다. 그 전까지는 거둘 수 있다
+  const orders = isMine ? ordersOf(state, cityId) : [];
+  const orderHtml = orders.length ? `
+    <div class="divider"></div>
+    <div style="font-size:12px;margin-bottom:6px"><strong>이번 달 명령</strong> <span class="muted">— 턴 종료 때 실행됩니다</span></div>
+    ${orders.map((od) => {
+      const d = describeOrder(state, od);
+      return `<div class="card order-item">
+        <div class="officer-portrait">${d.officer ? renderPortrait(state, d.officer, { size: 32 }) : ''}</div>
+        <div style="flex:1;min-width:0;font-size:12px">
+          <strong>${d.officer ? esc(d.officer.name) : ''}</strong> <span style="color:var(--ink-soft)">${esc(d.name)}</span>${d.detail ? `<div class="muted" style="font-size:11.5px">${esc(d.detail)}</div>` : ''}
+        </div>
+        <button type="button" class="btn-sm btn-ghost" data-cancel-order="${od.id}">거두기</button>
+      </div>`;
+    }).join('')}
+  ` : '';
+
   let cmdHtml = '';
   if (isMine) {
     const activeCat = cmdCat || 'develop';
@@ -160,6 +179,7 @@ export function renderCityTab(state, cityId, cmdCat) {
         <strong class="serif">명령 내리기</strong>
         <span class="muted" style="font-size:12px">행동 가능 장수 ${idle.length} / ${staff.length}명</span>
       </div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:7px">내정·훈련·징병·계략·외교 등은 턴 종료 때 실행되고 결과가 팝업으로 뜹니다. 가끔 행운이 따라 대성공합니다.</div>
       <div class="cmd-cats">${catBtns}</div>
       <div class="cmd-list">${cmdBtns}</div>
     `;
@@ -215,6 +235,8 @@ export function renderCityTab(state, cityId, cmdCat) {
       <div style="font-size:12px"><span class="muted">태수</span> <strong>${esc(gov.name)}</strong> (${esc(rankOf(state, gov)?.name || '')}) · 정치 ${stat(state, gov, 'pol')}</div>
     </div>` : ''}
 
+    ${orderHtml}
+
     ${cmdHtml}
 
     <div class="divider"></div>
@@ -237,8 +259,14 @@ export function renderCityTab(state, cityId, cmdCat) {
 
 /** 장수 목록 탭 */
 export function renderOfficersTab(state, filter = 'player', sortBy = 'lead') {
+  // 관전자(플레이어가 없을 때)는 모두 본다
+  const spectator = !state.player;
   const all = Object.values(state.officers).filter((o) => o.status === 'active');
-  const filtered = all.filter((o) => {
+  // 아군 장수와 아군 성에 머무는 재야만 보인다. 다른 나라 장수의 이름·능력·소재는 밀정 보고에 올라야 안다
+  const seen = (o) => spectator
+    || o.faction === state.player
+    || (!o.faction && (!o.city || getCity(state, o.city)?.owner === state.player));
+  const filtered = all.filter(seen).filter((o) => {
     if (filter === 'player') return o.faction === state.player;
     if (filter === 'ronin') return !o.faction;
     if (filter === 'all') return true;
@@ -248,9 +276,8 @@ export function renderOfficersTab(state, filter = 'player', sortBy = 'lead') {
 
   const fOpts = [
     ['player', '아군'],
-    ['all', '전체'],
     ['ronin', '재야'],
-    ...FACTION_IDS.map((fid) => [fid, FACTIONS[fid].name]),
+    ...(spectator ? [['all', '전체'], ...FACTION_IDS.map((fid) => [fid, FACTIONS[fid].name])] : []),
   ].map(([k, lbl]) => `<option value="${k}" ${filter === k ? 'selected' : ''}>${esc(lbl)}</option>`).join('');
 
   const sOpts = STAT_KEYS.map((k) =>
@@ -344,7 +371,7 @@ export function renderFactionsTab(state) {
     const sf = state.factions[fid];
     const cs = citiesOf(state, fid);
     const os = officersOfFaction(state, fid);
-    // 총 병력은 아군·동맹은 그대로, 그 밖에는 밀정 보고가 있는 성만 더해 보여 준다
+    // 총 병력은 아군은 그대로, 그 밖(동맹국 포함)에는 밀정 보고가 있는 성만 더해 보여 준다. 다른 나라 장수 수도 알 수 없다
     const seen = cs.map((c) => cityIntel(state, c.id)).filter((x) => x.intel !== 'unknown');
     const seenTroops = seen.reduce((s, x) => s + x.troops, 0);
     const troopsTxt = !fid || fid === me || seen.length === cs.length
@@ -373,7 +400,7 @@ export function renderFactionsTab(state) {
             ${relBadge}
           </div>
           <div style="font-size:12px;color:var(--ink-soft);margin-top:3px">
-            군주 ${ruler ? esc(ruler.name) : '없음'} · 성 ${cs.length} · 장수 ${os.length} · ${troopsTxt}
+            군주 ${ruler ? esc(ruler.name) : '없음'} · 성 ${cs.length} · ${fid === me || !me ? `장수 ${os.length}` : '장수 미상'} · ${troopsTxt}
           </div>
           <div style="font-size:11px;color:var(--ink-mute);margin-top:2px">
             특성: ${esc(f.trait?.name || '')} — ${esc(f.trait?.desc || '')} ${elite ? `· 특수 병과: <b>${esc(elite.name)}</b>` : ''}
@@ -388,75 +415,6 @@ export function renderFactionsTab(state) {
       국력 순위와 외교 관계입니다. 외교 명령은 아군 도시의 [외교] 메뉴에서 사신을 보내 실행합니다.
     </div>
     ${rows}
-  `;
-}
-
-/** 의관·관등·특수 병과 도감 탭 */
-export function renderCodexTab(selectedFaction = 'goguryeo') {
-  const fids = [...FACTION_IDS, 'neutral'];
-  const fid = fids.includes(selectedFaction) ? selectedFaction : 'goguryeo';
-  const lore = DRESS_LORE[fid];
-  const ranks = rankList(fid);
-  const elite = Object.values(TROOP_TYPES).find((t) => t.elite === fid);
-
-  const tabs = fids.map((id) => {
-    const f = FACTIONS[id];
-    return `<button type="button" class="btn-sm ${id === fid ? 'btn-dark' : ''}" data-codex-faction="${id}">
-      <span class="faction-dot" style="background:${f.color}"></span> ${esc(f.name)}
-    </button>`;
-  }).join(' ');
-
-  const rankCards = ranks.map((r) => `
-    <div class="card" style="display:flex;gap:10px;align-items:center;margin-bottom:6px;padding:8px">
-      <div class="officer-portrait" style="width:58px;height:58px">${renderRankSample(fid, r)}</div>
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-          <strong>${esc(r.name)}</strong>
-          <span class="muted" style="font-size:11px">${esc(r.hanja)} · ${esc(r.grade)}</span>
-          <span class="tag" style="background:${r.dress.robe};color:${['baek', '황색', '오색', '백색', '황포'].includes(r.dress.robeName) ? '#221b14' : '#fff'};border-color:rgba(0,0,0,0.25)">${esc(r.dress.robeName)}</span>
-          <span class="tag">지휘 +${fmtNum(r.cmd)}</span>
-          ${r.slots ? `<span class="tag">정원 ${r.slots}</span>` : ''}
-        </div>
-        <div style="font-size:11.5px;color:var(--ink-soft);margin-top:3px">${esc(r.note)}</div>
-      </div>
-    </div>
-  `).join('');
-
-  const boneSection = fid === 'silla' ? `
-    <div class="divider"></div>
-    <h4 class="serif" style="margin:6px 0">신라 골품제(骨品制)</h4>
-    <div style="display:grid;gap:5px;margin-bottom:10px">
-      ${BONE_IDS.map((k) => {
-        const b = BONES[k];
-        return `<div class="card" style="padding:7px 9px;font-size:12px">
-          <strong>${esc(b.name)} (${esc(b.hanja)})</strong> — ${esc(b.desc)}
-        </div>`;
-      }).join('')}
-    </div>
-  ` : '';
-
-  const eliteSection = elite ? `
-    <div class="card" style="margin-bottom:10px;border-color:var(--gold);background:rgba(212,175,100,0.09)">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-        <strong class="serif">특수 병과: ${esc(elite.name)} (${esc(elite.hanja)})</strong>
-        <span class="tag elite">공 ${elite.atk} · 방 ${elite.def} · 이동 ${elite.move}</span>
-      </div>
-      <div style="font-size:12px;color:var(--ink-soft);margin-top:4px">${esc(elite.desc)}</div>
-      <div style="font-size:11.5px;color:var(--ink-mute);margin-top:3px">편성 조건: ${esc(elite.req)}</div>
-    </div>
-  ` : '';
-
-  return `
-    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">${tabs}</div>
-    <div class="card" style="margin-bottom:10px">
-      <h3 class="serif" style="margin:0 0 6px;font-size:16px">${esc(FACTIONS[fid].name)} 의관(衣冠) — ${esc(lore.title)}</h3>
-      <p style="margin:0 0 6px;font-size:12.5px;line-height:1.55">${esc(lore.text)}</p>
-      <p style="margin:0;font-size:12px;color:var(--ink-soft)">${esc(lore.rankText)}</p>
-    </div>
-    ${eliteSection}
-    ${boneSection}
-    <h4 class="serif" style="margin:6px 0">관등과 공복 (${ranks.length}등급)</h4>
-    ${rankCards}
   `;
 }
 

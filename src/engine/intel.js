@@ -1,7 +1,7 @@
-// 첩보: 아군이 아닌 나라의 사정은 밀정이 가져온 보고서로만 안다.
+// 첩보: 아군이 아닌 나라의 사정은 밀정이 가져온 보고서로만 안다. 동맹국이라도 예외가 아니다 (동맹이 병력을 공유하지는 않는다).
 // 보고서는 "그때 그곳의 상황"이라 시간이 지나면 묵고, INTEL_MONTHS이 지나면 더는 쓰지 않는다.
-// 동맹국은 정보를 주고받는 것으로 보아 그대로 보인다. 컴퓨터는 따로 첩보하지 않고 처음부터 전부 안다.
-import { getCity, stat, allied, servingOfficers, roninInCity, hasTrait, rndRange, citiesOf, neighborsOf, idleOfficers } from './state.js';
+// 컴퓨터는 따로 첩보하지 않고 처음부터 전부 안다.
+import { getCity, stat, servingOfficers, roninInCity, hasTrait, rndRange, citiesOf, neighborsOf, idleOfficers } from './state.js';
 import { clamp } from '../core/util.js';
 
 /** 밀정 보고를 쓸 수 있는 개월 수 */
@@ -23,19 +23,18 @@ export function reportAge(state, cityId, viewer = state.player) {
   return r ? state.turn.no - r.no : null;
 }
 
-/** 이 도시를 아는 정도: own 직접 다스림 · ally 동맹 · report 밀정 보고 · unknown 모름 */
+/** 이 도시를 아는 정도: own 직접 다스림 · report 밀정 보고 · unknown 모름 */
 export function intelState(state, cityId, viewer = state.player) {
   const c = getCity(state, cityId);
   if (!c) return 'unknown';
   if (!viewer) return 'own'; // 관전자는 모든 것을 본다
   if (c.owner === viewer) return 'own';
-  if (c.owner !== 'neutral' && allied(state, viewer, c.owner)) return 'ally';
   return reportOn(state, cityId, viewer) ? 'report' : 'unknown';
 }
 
 /**
  * 화면에 보여 줄 도시 정보.
- *  own·ally   살아 있는 도시의 현재 값
+ *  own        살아 있는 도시의 현재 값
  *  report     밀정이 적어 온 그때의 값 (소속만은 지금 그대로 — 성이 누구 손에 있는지는 바깥에서도 보인다)
  *  unknown    숫자가 모두 null인 껍데기. 보이는 것은 이름·소속뿐이다
  * officers·ronin은 그 성에 있던 장수의 id 목록 (모르면 null)
@@ -45,7 +44,7 @@ export function cityIntel(state, cityId, viewer = state.player) {
   if (!c) return null;
   const s = intelState(state, cityId, viewer);
   const officers = (list) => list.map((o) => o.id);
-  if (s === 'own' || s === 'ally') {
+  if (s === 'own') {
     return { ...c, officers: officers(servingOfficers(state, cityId)), ronin: officers(roninInCity(state, cityId)), intel: s, age: 0 };
   }
   if (s === 'report') {
@@ -64,12 +63,12 @@ export function intelOfficers(state, k, key = 'officers') {
   return (k && k[key] ? k[key] : []).map((id) => state.officers[id]).filter((o) => o && o.status === 'active');
 }
 
-/** 다른 나라 장수가 어디 있는지 아는가. 아군·동맹 영토, 또는 밀정 보고에 이름이 올라 있는 성이면 안다 */
+/** 다른 나라 장수가 어디 있는지 아는가. 아군 영토, 또는 밀정 보고에 이름이 올라 있는 성이면 안다 */
 export function officerSiteKnown(state, o, viewer = state.player) {
   if (!viewer || !o.faction || o.faction === viewer) return true;
   if (!o.city) return true;
   const s = intelState(state, o.city, viewer);
-  if (s === 'own' || s === 'ally') return true;
+  if (s === 'own') return true;
   const r = reportOn(state, o.city, viewer);
   return !!r && (r.city.officers.includes(o.id) || r.city.ronin.includes(o.id));
 }
@@ -91,10 +90,10 @@ export function spyChance(state, officer, guardInt = 45) {
   return clamp(p, 0.15, 0.95);
 }
 
-/** 도시의 현재 상황을 보고서로 적는다. 숫자는 밀정의 지력만큼만 정확하다 */
-export function takeReport(state, cityId, officer, viewer) {
+/** 도시의 현재 상황을 보고서로 적는다. 숫자는 밀정의 지력만큼만 정확하다 (exact이면 행운이 따라 빈틈이 없다) */
+export function takeReport(state, cityId, officer, viewer, exact = false) {
   const c = getCity(state, cityId);
-  const err = reportError(stat(state, officer, 'int'));
+  const err = exact ? 0 : reportError(stat(state, officer, 'int'));
   const roughly = (v) => Math.max(0, Math.round(v * (1 + rndRange(state, -err, err))));
   const report = {
     no: state.turn.no,

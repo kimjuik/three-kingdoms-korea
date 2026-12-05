@@ -16,18 +16,20 @@ const newGame = (seed = 5) => createGame({ scenarioId: 's645', faction: 'gogurye
 /** 평양에서 지력이 가장 높은 행동 가능한 장수 */
 const bestSpy = (s) => idleOfficers(s, 'pyongyang').sort((a, b) => stat(s, b, 'int') - stat(s, a, 'int'))[0];
 
-test('첩보: 아군 성과 동맹 성만 보이고, 그 밖의 성은 숫자도 장수도 비어 있다', () => {
+test('첩보: 아군 성만 보이고, 동맹 성과 그 밖의 성은 숫자도 장수도 비어 있다', () => {
   for (const { sc, f } of SCENARIOS.flatMap((c) => FACTION_IDS.map((faction) => ({ sc: c.id, f: faction })))) {
     const s = createGame({ scenarioId: sc, faction: f, seed: 3 });
+    // 시나리오에 동맹이 없을 수 있으니, 다른 나라 하나를 강제로 동맹으로 만들어 본다
+    const partner = FACTION_IDS.find((x) => x !== f && s.factions[x].alive && citiesOf(s, x).length);
+    s.factions[f].alliance[partner] = 12;
+    s.factions[partner].alliance[f] = 12;
+    assert.equal(allied(s, f, partner), true);
     for (const c of Object.values(s.cities)) {
       const k = cityIntel(s, c.id);
       if (c.owner === f) {
         assert.equal(k.intel, 'own');
         assert.equal(k.troops, c.troops, `${sc}/${f} ${c.id}`);
         assert.deepEqual(k.officers, servingOfficers(s, c.id).map((o) => o.id));
-      } else if (c.owner !== 'neutral' && allied(s, f, c.owner)) {
-        assert.equal(k.intel, 'ally', `${sc}/${f} ${c.id}`);
-        assert.equal(k.troops, c.troops);
       } else {
         assert.equal(k.intel, 'unknown', `${sc}/${f} ${c.id}`);
         assert.equal(k.owner, c.owner, '누구의 성인지는 보인다');
@@ -47,6 +49,13 @@ test('첩보: 남의 나라 장수의 소재와 충성은 모르고, 아군 것�
   const theirs = servingOfficers(s, 'hanju')[0];
   assert.equal(officerSiteKnown(s, theirs), false);
   assert.equal(loyaltyKnown(s, theirs), false);
+  // 동맹을 맺어도 마찬가지다
+  const partner = s.cities.hanju.owner;
+  s.factions[s.player].alliance[partner] = 12;
+  s.factions[partner].alliance[s.player] = 12;
+  assert.equal(allied(s, s.player, partner), true);
+  assert.equal(intelState(s, 'hanju'), 'unknown');
+  assert.equal(officerSiteKnown(s, theirs), false, '동맹국 장수의 소재는 보고서가 있어야 안다');
 });
 
 test('밀정: 성공하면 그 성의 보고서가 생기고 6개월 동안 숫자와 장수가 보인다', () => {

@@ -16,7 +16,7 @@ import { clamp, esc, fmtMan } from '../core/util.js';
 import { mulberry32 } from '../core/rng.js';
 import { idleOfficers, enemyNeighbors, servingOfficers, hasTrait, canFormType } from '../engine/state.js';
 import { MAP_GRAPH } from '../engine/field.js';
-import { SPRITE, cityArt, VILLAGE_ART, SEA_TEXTURE, LAND_TEXTURE, unitArt } from './assets.js';
+import { SPRITE, cityArt, VILLAGE_ART, SEA_TEXTURE, LAND_TEXTURE, LAND_DETAIL, LAND_DETAIL_UNITS, unitArt } from './assets.js';
 import { cityIntel, intelOfficers } from '../engine/intel.js';
 import { portraitImageFor } from './portrait.js';
 import { renderFieldLayers } from './mapField.js';
@@ -35,16 +35,28 @@ const REBASE = 0.12;
 /** 손·휠 조작이 멈춘 뒤 그 자리에 딱 맞게 다시 그릴 때까지 기다리는 시간 */
 const SETTLE_MS = 150;
 /**
+ * 바퀴·핀치로 확대·축소하는 동안에는 커서 밑을 지키려고 지도 가장자리를 잠시 무시한다. 그러지 않으면 지도가 화면에
+ * 거의 다 들어오는 배율에서 카메라가 지도 중앙으로 붙잡혀 커서 밑이 밀린다. 손을 떼고 이 시간이 지나면 허용된 자리로 되돌아간다
+ */
+const FREE_MS = 320;
+/**
  * 화면이 목표 카메라를 따라올 때의 시간 상수(ms). 제어(臨界) 감쇠 용수철이라 속도가 0에서 천천히 붙고 부드럽게 닳는다.
  * 남은 거리의 일정 비율씩 다가오는(지수 감속) 방식과 달리 휠 한 칸마다 속도가 튀지 않고, 조작이 이어져 도중에
  * 목표가 바뀌어도 속도가 그대로 이어진다. 이 시간에 속도가 가장 빠르고, 3.9배가 지나면 90%가 따라온다
  * (휠 한 칸은 45ms에 26%, 90ms에 59%, 175ms에 90%)
  */
-const TAU = { wheel: 45, pinchWheel: 45, button: 60, doubleTap: 70, pan: 80, fly: 95 };
+const TAU = { wheel: 45, pinchWheel: 45, button: 60, doubleTap: 70, pan: 80, fly: 95, return: 150 };
 /** 마우스 휠 한 칸(100)의 배율. 트랙패드처럼 잘게 쪼개져 오는 휠도 같은 비례식이라 입력량에 비례해 확대된다 */
 const WHEEL_ZOOM = Math.log(1.17) / 100;
 /** 트랙패드 핀치(ctrl+휠)의 배율. 핀치 이벤트의 deltaY는 대략 -10~10 사이로 온다 */
 const PINCH_ZOOM = 0.01;
+/**
+ * 성·산 그림은 640px인데, (배율 × 화소 밀도)가 이 값을 넘으면 화면에서 그보다 크게 보여 흐려진다.
+ * 그때는 두 배 큰 그림으로 바꾼다. 1280px 원본에서 뽑은 것이라 8배·두 배 밀도까지는 화소가 딱 맞는다
+ */
+const HI_SPRITE_ZOOM = 7;
+/** 두 번 다시 받지 않으려고, 한 번 받은 큰 그림의 주소 */
+const HI_LOADED = new Set();
 /** 바다 그림: 나침반(그림 중심)이 동해에 오도록 한 장으로 깐다 */
 const SEA_IMG = { x: -580, y: -1370, size: 3400 };
 /** 육지 산수도: 지도 전체 폭에 맞춘 한 장을 육지 모양으로만 보이게 한다 */
@@ -170,7 +182,7 @@ const STATIC_GEO = (() => {
     const s = 66;
     return `<g class="map-relief relief-mtn" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
       <ellipse cy="${(s * 0.27).toFixed(1)}" rx="${(s * 0.38).toFixed(1)}" ry="${(s * 0.09).toFixed(1)}" fill="url(#map-shadow)"/>
-      <image href="${SPRITE.mountain}" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet"/>
+      <image href="${SPRITE.mountain}" data-lo="${SPRITE.mountain}" data-hi="${SPRITE.mountainHi}" data-x="${x.toFixed(1)}" data-y="${y.toFixed(1)}" x="${-s / 2}" y="${-s / 2}" width="${s}" height="${s}" preserveAspectRatio="xMidYMid meet"/>
     </g>`;
   }).join('') + FOREST_PATCHES.map((p) => `
     <g class="map-relief relief-forest" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">
@@ -358,6 +370,8 @@ export class StrategyMap {
     this._lz = Math.log(this.cam.zoom);
     /** 보이는 카메라의 속도: 박아 둔 점의 화면 속도(px/s)와 로그 배율의 속도(1/s). 도중에 목표가 바뀌어도 이어진다 */
     this._vel = { x: 0, y: 0, z: 0 };
+    /** 큰 그림으로 바꿀 수 있는 그림(성·산 부조)의 목록. 성은 다시 그려질 때마다 다시 모은다 */
+    this._sprites = [];
     this.state = null;
     this.selectedCity = null;
     this.selectedArmyId = null;
@@ -387,6 +401,11 @@ export class StrategyMap {
     this._lastT = 0;
     /** 종이 결 마스크를 마지막으로 맞춘 확대율 */
     this._grainZ = 0;
+    /** 영토 색을 마지막으로 옅게 한 정도 (1 = 그대로). null이면 다음에 그릴 때 다시 정한다 */
+    this._terrVeil = null;
+    /** 지도 가장자리를 잠시 무시하는 동안인가 (확대·축소 중), 그리고 그를 끝내는 예약 */
+    this._free = false;
+    this._freeTimer = 0;
     /** 화면 가장자리 밖까지 미리 그려 두는 폭(px). 조작 중에 그림을 옮겨도 가장자리가 빈 채로 드러나지 않게 한다 */
     this.bleed = { x: 0, y: 0 };
     /** @type {{ l: number, r: number, t: number, b: number } | null} 작은 전도가 차지하는 자리 (지도 화면 좌표). 화면 크기가 바뀔 때만 잰다 */
@@ -401,6 +420,7 @@ export class StrategyMap {
     this._resizeObserver?.disconnect();
     if (this._revealTimer) clearTimeout(this._revealTimer);
     if (this._settleTimer) clearTimeout(this._settleTimer);
+    if (this._freeTimer) clearTimeout(this._freeTimer);
     if (this._raf) cancelAnimationFrame(this._raf);
   }
 
@@ -439,6 +459,9 @@ export class StrategyMap {
       <svg class="map-svg" preserveAspectRatio="none" role="img" aria-label="동아시아 전략 지도">
         <defs>
           <clipPath id="land-clip">${STATIC_GEO.clipPaths}</clipPath>
+          <pattern id="land-detail" patternUnits="userSpaceOnUse" width="${LAND_DETAIL_UNITS}" height="${LAND_DETAIL_UNITS}">
+            <image data-role="detail-img" width="${LAND_DETAIL_UNITS}" height="${LAND_DETAIL_UNITS}" preserveAspectRatio="none"/>
+          </pattern>
           <radialGradient id="map-shadow">
             <stop offset="0" stop-color="#000" stop-opacity="0.5"/>
             <stop offset="0.55" stop-color="#000" stop-opacity="0.26"/>
@@ -458,6 +481,7 @@ export class StrategyMap {
             </g>
             <image href="${LAND_TEXTURE}" x="${land.x.toFixed(1)}" y="${land.y.toFixed(1)}" width="${land.size.toFixed(1)}" height="${land.size.toFixed(1)}"
               preserveAspectRatio="xMidYMid meet" clip-path="url(#land-clip)"/>
+            <path data-role="land-detail" transform="scale(0.1)" d="${STATIC_GEO.landD}" fill="url(#land-detail)" fill-rule="evenodd" fill-opacity="0" display="none"/>
             <g data-role="territory" clip-path="url(#land-clip)"></g>
             <path data-role="coast" transform="scale(0.1)" d="${STATIC_GEO.landD}" fill="none" stroke="rgba(243,219,160,0.66)" stroke-width="10" vector-effect="non-scaling-stroke"/>
             ${STATIC_GEO.lakePaths}${STATIC_GEO.riverPaths}
@@ -507,6 +531,9 @@ export class StrategyMap {
     this.elLegend = this.container.querySelector('[data-role="legend"]');
     this.elOverlay = this.container.querySelector('[data-role="overlay"]');
     this.elGrain = /** @type {HTMLElement} */ (this.container.querySelector('[data-role="grain"]'));
+    /** 육지 위의 가는 결(종이 결·먹 알갱이). 산수도 그림 바로 위에 육지 모양대로 채운다. 1배까지는 숨긴다 */
+    this.elDetail = /** @type {SVGPathElement|null} */ (this.svg.querySelector('[data-role="land-detail"]'));
+    this.elDetailImg = /** @type {SVGImageElement|null} */ (this.svg.querySelector('[data-role="detail-img"]'));
     this.mm = /** @type {HTMLElement|null} */ (this.container.querySelector('[data-role="minimap"]'));
     /** @type {SVGSVGElement|null} */
     this.mmSvg = /** @type {SVGSVGElement|null} */ (this.mm?.querySelector('svg') ?? null);
@@ -526,7 +553,6 @@ export class StrategyMap {
     this.elGrain.style.webkitMaskImage = mask;
     this.elGrain.style.maskRepeat = 'no-repeat';
     this.elGrain.style.webkitMaskRepeat = 'no-repeat';
-
     this._bindEvents();
   }
 
@@ -548,10 +574,17 @@ export class StrategyMap {
           this.cam = { x: this.dcam.x, y: this.dcam.y, zoom: this.dcam.zoom };
           this._stopFollow();
         }
+        // 지도 가장자리 바깥을 보고 있던 중이라면(방금 확대·축소했다) 손을 뗄 때까지 그대로 둔다
+        if (this._freeTimer) {
+          clearTimeout(this._freeTimer);
+          this._freeTimer = 0;
+        }
         this.dragStart = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y };
         svg.classList.add('dragging');
       } else if (this.pointers.size === 2) {
         this.pinchStart = this._pinchInfo();
+        // 두 손가락으로 확대·축소하는 동안에도 두 손가락 사이의 지점을 지킨다
+        this._keepFree();
       }
     });
 
@@ -591,12 +624,14 @@ export class StrategyMap {
         this.tapTarget = null;
         svg.classList.remove('dragging');
         if (isTap) this._handleTap(tapped, e);
+        this._endFree();
       }
     };
     svg.addEventListener('pointerup', endPtr);
     svg.addEventListener('pointercancel', endPtr);
 
-    svg.addEventListener('wheel', (e) => {
+    // 바퀴은 지도 그림 위에서만 아니라 이름표 위에서도 같게 받는다 (이름표는 지도 그림 위에 따로 놓여 있다)
+    const onWheel = (/** @type {WheelEvent} */ e) => {
       e.preventDefault();
       // 줄 단위로 오는 브라우저(Firefox)는 한 줄을 33픽셀로 환산한다
       const unit = e.deltaMode === 1 ? 33 : 1;
@@ -615,7 +650,9 @@ export class StrategyMap {
       // 화면 좌표는 지도 화면(컨테이너) 기준이다
       const rect = this.container.getBoundingClientRect();
       this._zoomBy(Math.exp(amount), { x: e.clientX - rect.left, y: e.clientY - rect.top }, pinch ? TAU.pinchWheel : TAU.wheel);
-    }, { passive: false });
+    };
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    this.elLabels.addEventListener('wheel', onWheel, { passive: false });
 
     // 컨텍스트 메뉴(길게 누르기)로 지도 조작이 끊기지 않게 한다
     svg.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -639,6 +676,7 @@ export class StrategyMap {
         pt.x = e.clientX;
         pt.y = e.clientY;
         const q = pt.matrixTransform(ctm.inverse());
+        this._dropFree();
         this.cam.x = clamp(q.x, 0, MAP_W);
         this.cam.y = clamp(q.y, 0, MAP_H);
         this._follow();
@@ -761,7 +799,10 @@ export class StrategyMap {
     return clamp(Math.min(this.viewW / 420, this.viewH / 360), 1.6, 3.4);
   }
 
-  _clampCam() {
+  /** 지도 가장자리 밖으로 카메라가 나가지 못하게 한다. free이면 자리는 그대로 두고 배율만 막는다 (_keepFree 참고) */
+  _clampCam(free = false) {
+    this.cam.zoom = clamp(this.cam.zoom, this.minZoom(), MAX_ZOOM);
+    if (free) return;
     const hw = this.viewW / (2 * this.cam.zoom);
     const hh = this.viewH / (2 * this.cam.zoom);
     // 바다 그림이 화면을 다 덮도록: 그림보다 화면이 크면 지도 중앙에 고정한다
@@ -771,7 +812,38 @@ export class StrategyMap {
     const hiY = MAP_H + MARGIN - hh;
     this.cam.x = loX <= hiX ? clamp(this.cam.x, loX, hiX) : MAP_W / 2;
     this.cam.y = loY <= hiY ? clamp(this.cam.y, loY, hiY) : MAP_H / 2;
-    this.cam.zoom = clamp(this.cam.zoom, this.minZoom(), MAX_ZOOM);
+  }
+
+  /**
+   * 커서 밑을 밀지 않으려고 지도 가장자리를 잠시 무시하기 시작한다. 바퀴·핀치·두 번 탭으로 확대·축소할 때마다 부르며,
+   * 조작이 FREE_MS 동안 끊기면 _endFree가 허용된 자리로 되돌린다
+   */
+  _keepFree() {
+    this._free = true;
+    if (this._freeTimer) clearTimeout(this._freeTimer);
+    this._freeTimer = setTimeout(() => {
+      this._freeTimer = 0;
+      this._endFree();
+    }, FREE_MS);
+  }
+
+  /** 손을 뗐으니 허용된 자리로 돌아간다. 손가락을 아직 놓지 않았으면 그 손이 끝날 때까지 기다린다 */
+  _endFree() {
+    if (!this._free || this.pointers.size > 0) return;
+    this._free = false;
+    const bx = this.cam.x;
+    const by = this.cam.y;
+    this._clampCam();
+    if (bx === this.cam.x && by === this.cam.y) return;
+    // 따라오는 중이면 목표만 바뀐 채로 이어서 움직인다. 멈춰 있었으면 천천히 미끄러져 돌아간다
+    if (!this._raf) this._follow({ smooth: TAU.return });
+  }
+
+  /** 되돌아가는 예약을 버리고 가장자리를 다시 지킨다 (전도 누르기·날아가기처럼 자리를 아예 정하는 조작 앞에) */
+  _dropFree() {
+    if (this._freeTimer) clearTimeout(this._freeTimer);
+    this._freeTimer = 0;
+    this._free = false;
   }
 
   /** 지도 위의 한 점이 화면에서 어디에 오는지 */
@@ -801,7 +873,7 @@ export class StrategyMap {
     const prev = this._anchor;
     const V = this._vel;
     if (this._raf) cancelAnimationFrame(this._raf);
-    this._clampCam();
+    this._clampCam(this._free);
     if (this._settleTimer) clearTimeout(this._settleTimer);
     this._settleTimer = null;
     if (!smooth) {
@@ -936,8 +1008,47 @@ export class StrategyMap {
     this.elGrain.style.maskPosition = pos;
     this.elGrain.style.webkitMaskPosition = pos;
     this.elGrain.style.backgroundPosition = pos;
+    this._syncSpriteRes(z);
     this._updateMinimap(w, h);
     this._placeLabels(D);
+  }
+
+  /** 큰 그림으로 바꿀 수 있는 그림(성·산 부조)의 목록. 성은 상태가 바뀔 때마다 다시 그려지므로 그때마다 다시 모은다 */
+  _collectSprites() {
+    this._sprites = Array.from(this.svg.querySelectorAll('image[data-hi]'), (el) => {
+      const img = /** @type {SVGImageElement} */ (el);
+      return { el: img, x: Number(img.dataset.x), y: Number(img.dataset.y), hi: img.getAttribute('href') === img.dataset.hi };
+    });
+  }
+
+  /**
+   * 가까이에서는 성·산 그림을 두 배 큰 그림으로 바꾼다. 작은 그림은 640px라 화면에서 그보다 크게 보이면 흐려진다.
+   * 큰 그림은 화면에 보이는 것만 바꿔 끼운다(멀리 있는 성까지 받지 않게). 받는 동안은 작은 그림을 그대로 둔다
+   */
+  _syncSpriteRes(z) {
+    // 화소가 촘촘한 화면에서는 같은 배율이라도 그림이 크게 보인다. 세 배 이상은 두 배로 계산한다(받을 것이 많아지지 않게)
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const hi = z * dpr > HI_SPRITE_ZOOM;
+    const D = this.dcam;
+    // 화면 밖으로 삐져나온 가장 큰 그림(수도 82단위)까지 덜면 충분하다
+    const hw = this.viewW / (2 * z) + 90;
+    const hh = this.viewH / (2 * z) + 90;
+    for (const s of this._sprites) {
+      const want = hi && Math.abs(s.x - D.x) < hw && Math.abs(s.y - D.y) < hh;
+      if (want === s.hi) continue;
+      s.hi = want;
+      const src = want ? s.el.dataset.hi : s.el.dataset.lo;
+      if (!want || HI_LOADED.has(src)) {
+        s.el.setAttribute('href', src);
+        continue;
+      }
+      const img = new Image();
+      img.onload = () => {
+        HI_LOADED.add(src);
+        if (s.hi && s.el.isConnected) s.el.setAttribute('href', src);
+      };
+      img.src = src;
+    }
   }
 
   /** 확대율에 따라 달라지는 것: 상세 단계, 바다 이름과 길이 사라지는 정도 */
@@ -969,11 +1080,22 @@ export class StrategyMap {
     set(this.svg.querySelector('[data-role="routes-land"]'), 'opacity', land === '1.00' ? null : land);
     const route = fade(3.2, 1.8).toFixed(2);
     set(this.svg.querySelector('[data-role="routes-sea"]'), 'opacity', route === '1.00' ? null : route);
+    // 육지의 가는 결: 1배까지는 보이지 않고 3배부터 다 보인다. 그림은 처음 필요할 때 받는다(멀리서는 쓰지 않으니)
+    const grain = clamp((z - 1) / 2, 0, 1);
+    if (grain > 0 && this.elDetailImg && !this.elDetailImg.getAttribute('href')) this.elDetailImg.setAttribute('href', LAND_DETAIL);
+    set(this.elDetail, 'display', grain > 0 ? null : 'none');
+    set(this.elDetail, 'fill-opacity', (grain * 0.95).toFixed(2));
     // 가장자리 선은 멀리서는 큰 섬만 그린다. 작은 섬 수백 개가 점처럼 흩어져 보이지 않게 한다
     const coast = z < 1.5 ? LAND_PATH_LARGE : LAND_PATH;
     if (coast !== this._coastPath) {
       this._coastPath = coast;
       for (const el of this.svg.querySelectorAll('[data-role="coast"]')) el.setAttribute('d', coast);
+    }
+    // 가까이에서는 영토 색을 옅게 한다. 3배 넘게 들어가면 짙은 색이 땅 그림을 덮어 바다처럼 보인다 (절반까지만 옅아진다)
+    const veil = clamp(1 - (z - 3) / 5, 0.5, 1).toFixed(2);
+    if (veil !== this._terrVeil) {
+      this._terrVeil = veil;
+      for (const el of this.gTerr.querySelectorAll('path[data-op]')) el.setAttribute('fill-opacity', (Number(/** @type {SVGPathElement} */ (el).dataset.op) * Number(veil)).toFixed(3));
     }
   }
 
@@ -981,7 +1103,7 @@ export class StrategyMap {
   _applyCamera() {
     if (this.viewW < 2) return;
     this._stopFollow();
-    this._clampCam();
+    this._clampCam(this._free);
     this.dcam = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom };
     this._lz = Math.log(this.dcam.zoom);
     this._redraw();
@@ -1132,6 +1254,8 @@ export class StrategyMap {
   _zoomTo(zoom, anchor = { x: this.viewW / 2, y: this.viewH / 2 }, smooth = TAU.wheel) {
     const w = this._toWorld(anchor);
     this.cam.zoom = clamp(zoom, this.minZoom(), MAX_ZOOM);
+    // 가장자리를 잠시 무시하고 커서 밑을 지킨다. 손을 떼면 _endFree가 알아서 허용된 자리로 되돌린다
+    this._keepFree();
     this.cam.x = w.x - (anchor.x - this.viewW / 2) / this.cam.zoom;
     this.cam.y = w.y - (anchor.y - this.viewH / 2) / this.cam.zoom;
     this._follow({ smooth, anchor });
@@ -1143,6 +1267,7 @@ export class StrategyMap {
 
   /** 목표 자리로 날아간다. 화면 가운데에 있던 지점을 중심으로 확대율과 자리를 함께 바꾼다 */
   _flyTo(x, y, zoom, smooth = TAU.fly) {
+    this._dropFree();
     this.cam.x = x;
     this.cam.y = y;
     this.cam.zoom = clamp(zoom, this.minZoom(), MAX_ZOOM);
@@ -1298,12 +1423,15 @@ export class StrategyMap {
              <circle cy="${ringY}" r="${(size * 0.7).toFixed(1)}" fill="rgba(227,101,91,0.18)" stroke="#ff6355" stroke-width="2.2" stroke-dasharray="5 3"/>
              <text y="${(-size * 0.78).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#ff8f85" stroke="#080a0f" stroke-width="2.8" paint-order="stroke">⚔ ${this.fieldMode === 'attack' ? '공격' : '공성'}</text>
            </g>` : '';
+      // 그림은 작은 것으로 그려 두고, 가까이에서 보이는 것만 _syncSpriteRes가 큰 것으로 바꾼다
+      const artLo = cityArt(c.owner, kind);
+      const artHi = cityArt(c.owner, kind, true);
       return `<g ${dataAttr} transform="translate(${info.x.toFixed(1)},${info.y.toFixed(1)})" style="cursor:pointer">
         <ellipse cx="2" cy="${(size * 0.33).toFixed(1)}" rx="${(size * 0.42).toFixed(1)}" ry="${(size * 0.12).toFixed(1)}" fill="url(#map-shadow)"/>
         <ellipse cy="${(size * 0.34).toFixed(1)}" rx="${(size * 0.64).toFixed(1)}" ry="${(size * 0.25).toFixed(1)}" fill="url(#own-${c.owner})"/>
         <ellipse cy="${(size * 0.36).toFixed(1)}" rx="${(size * 0.47).toFixed(1)}" ry="${(size * 0.135).toFixed(1)}" fill="none" stroke="${f.color}" stroke-width="1" opacity="0.6" vector-effect="non-scaling-stroke"/>
         ${battleRing}${targetRing}${selRing}
-        <image href="${cityArt(c.owner, kind)}" x="${(-size / 2).toFixed(1)}" y="${(-size * 0.58).toFixed(1)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>
+        <image href="${artLo}" data-lo="${artLo}" data-hi="${artHi}" data-x="${info.x.toFixed(1)}" data-y="${info.y.toFixed(1)}" x="${(-size / 2).toFixed(1)}" y="${(-size * 0.58).toFixed(1)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>
         <circle r="${(size * 0.5).toFixed(1)}" fill="transparent"/>
       </g>`;
     }).join('');
@@ -1348,9 +1476,10 @@ export class StrategyMap {
         borders += `<path d="${seg}"/>`;
       }
     }
-    this.gTerr.innerHTML = fills.map(({ cell, owner, f }) =>
-      `<path d="${cell.d}" fill="${f.color}" fill-opacity="${owner === 'neutral' ? 0.1 : 0.26}"/>`
-    ).join('')
+    this.gTerr.innerHTML = fills.map(({ cell, owner, f }) => {
+      const op = owner === 'neutral' ? 0.1 : 0.26;
+      return `<path d="${cell.d}" fill="${f.color}" fill-opacity="${op}" data-op="${op}"/>`;
+    }).join('')
       // 빛 번짐은 흐림 필터 대신 겹친 획으로 그린다. 필터는 지도를 다시 그릴 때마다 따로 계산해서 확대·이동을 느리게 한다
       + (glow ? `<g fill="none" stroke="#f3dba0" stroke-linecap="round" stroke-linejoin="round">
           <g stroke-width="15" stroke-opacity="0.07">${glow}</g>
@@ -1361,6 +1490,8 @@ export class StrategyMap {
           <g stroke="rgba(6,9,14,0.62)" stroke-width="3.4" vector-effect="non-scaling-stroke">${borders}</g>
           <g stroke="rgba(243,219,160,0.86)" stroke-width="1.3" stroke-dasharray="7 5" vector-effect="non-scaling-stroke">${borders}</g>
         </g>` : '');
+    // 색은 기본 세기로 다시 그려졌으니, 다음에 지도를 그릴 때 배율에 맞게 옅어진다
+    this._terrVeil = null;
 
     // 독도 (우산국 영유 세력 색)
     const dokdoCol = (FACTIONS[state.cities.usan?.owner] || FACTIONS.silla).color;
@@ -1400,6 +1531,7 @@ export class StrategyMap {
     }
 
     this.gCities.innerHTML = this._citiesSvg(state, selectedCity, targetCityIds);
+    this._collectSprites();
 
     // 작은 전도 위의 성: 세력 색 점. 수도는 크게, 고른 성은 고리
     if (this.mmCities) {

@@ -1,10 +1,12 @@
-// 턴 진행과 경제. 플레이어 차례가 끝나면 컴퓨터들이 차례로 움직이고, 달이 바뀌며 수입과 사건이 처리된다.
+// 턴 진행과 경제. 플레이어 차례가 끝나면 사람에게 접수된 명령을 실행하고, 컴퓨터들이 차례로 움직이며,
+// 달이 바뀌고 수입과 사건이 처리된다.
 // 진행 상태는 모두 state.pending에 있어서 컴퓨터의 공격을 사람이 지휘하다가 저장해도 그대로 이어진다.
 import {
   rnd, rndInt, rndChance, rndPick, log, getCity, getOfficer, stat, officersComingOfAge,
   citiesOf, FACTIONS, FACTION_IDS, difficultyOf, adjustRelation, makePeace, makeAlliance, setRelation, syncRuler, CITIES, declareWar,
 } from './state.js';
 import { runCommand } from './commands.js';
+import { resolveOrders } from './orders.js';
 import { planFaction } from './ai.js';
 import { autoResolve, finishBattle, checkVictory } from './war.js';
 import { runAiFieldArmies, postTurnFieldArmies, allArmies, disbandFieldArmy } from './field.js';
@@ -22,6 +24,8 @@ export function endTurn(state) {
   if (p.stage !== 'idle') return { ok: false, reason: '이미 턴을 진행하고 있습니다.' };
   if (p.battles.some((b) => b.phase === 'active')) return { ok: false, reason: '진행 중인 전투를 먼저 끝내야 합니다.' };
   if (p.decisions.length) return { ok: false, reason: '결정해야 할 일이 남아 있습니다.' };
+  // 사람의 명령을 먼저 실행한다. 컴퓨터는 그 결과(늘어난 병력·훈련, 맺어진 동맹)를 보고 판단한다
+  p.results = resolveOrders(state);
   const queue = [];
   for (const fid of [...FACTION_IDS, 'neutral']) {
     if (fid === state.player) continue;

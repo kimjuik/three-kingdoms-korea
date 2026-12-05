@@ -1,4 +1,4 @@
-// 방향 A(수묵·금박) 고증 일러스트 초상화 + 의관 도감 SVG 복식 도해
+// 방향 A(수묵·금박) 고증 일러스트 초상화 + 관등별 공복 SVG 견본
 import { hashString } from '../core/rng.js';
 import { rankOf } from '../engine/state.js';
 import { FACTIONS } from '../data/factions.js';

@@ -98,6 +98,9 @@ export function hydrate(state) {
   state.pending.queue = state.pending.queue || [];
   state.pending.report = state.pending.report || [];
   state.pending.news = state.pending.news || [];
+  // 명령 접수가 없던 저장본: 접수된 명령도 지난달 결과도 없는 상태로 이어간다
+  state.pending.orders = state.pending.orders || [];
+  state.pending.results = state.pending.results || [];
   if (!state.pending.stage) state.pending.stage = state.pending.battles.some((b) => b.phase === 'active') || state.pending.queue.length ? 'ai' : 'idle';
   state.flags = state.flags || {};
   state.stats = state.stats || {};

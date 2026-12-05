@@ -1,5 +1,7 @@
-// 모든 19개 명령(내정·군사·인사·계략·외교·기타)을 한 흐름으로 실행하는 모달.
-import { COMMANDS, runCommand, maxRecruit, marketRate, councilAdvice } from '../engine/commands.js';
+// 모든 19개 명령(내정·군사·인사·계략·외교·기타)을 한 흐름으로 내리는 모달.
+// 한 달 짜리 명령(농업·훈련·징병·계략·외교…)은 여기서 접수만 하고 턴 종료에 실행된다 (engine/orders.js).
+import { COMMANDS, maxRecruit, reservedLevy, marketRate, councilAdvice, beingRecruited } from '../engine/commands.js';
+import { giveOrder } from '../engine/orders.js';
 import {
   getCity, getOfficer, stat, idleOfficers, servingOfficers, roninInCity,
   friendlyNeighbors, enemyNeighbors, neighborsOf, citiesOf, canReach,
@@ -75,7 +77,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
   const draft = {
     officerIds: (cmd.officers[0] > 0 && idle.length) ? [idle[0].id] : [],
     targetCityId: cmdId === 'move' ? (fNeighbors[0] || '') : (cmdId === 'attack' || cmdId === 'scheme') ? (eNeighbors[0] || '') : cmdId === 'spy' ? (opts.targetCityId || eNeighbors[0] || '') : '',
-    targetOfficerId: cmdId === 'recruit' ? (ronin[0]?.id || '') : (cmdId === 'reward' || cmdId === 'govern' || cmdId === 'appoint' || cmdId === 'give') ? (staff[0]?.id || '') : '',
+    targetOfficerId: cmdId === 'recruit' ? (ronin.find((o) => !beingRecruited(state, o.id))?.id || '') : (cmdId === 'reward' || cmdId === 'govern' || cmdId === 'appoint' || cmdId === 'give') ? (staff[0]?.id || '') : '',
     targetFactionId: cmdId === 'diplomacy' ? (aliveOthers[0] || '') : '',
     sub: cmd.subs ? cmd.subs[0].id : '',
     amount: 0,
@@ -135,6 +137,9 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
     const ctx = buildCtx();
     const err = cmd.can(state, ctx);
     let body = `<p class="muted" style="margin:0 0 10px;font-size:12px">${esc(cmd.desc)}</p>`;
+    if (cmd.deferred) {
+      body += `<div class="card" style="margin:0 0 10px;padding:6px 10px;font-size:12px;color:var(--ink-soft);border-color:rgba(212,175,100,0.4);background:rgba(212,175,100,0.07)">이 명령은 <b>턴 종료</b> 때 실행됩니다. 장수의 이번 달 행동과 비용은 지금 묶이고, 턴 종료 전까지 도시 탭에서 거둘 수 있습니다.</div>`;
+    }
 
     // 1) 실행 장수 선택 (attack은 부대 편성 UI에서 처리)
     if (cmd.officers[1] > 0 && cmdId !== 'attack') {
@@ -162,13 +167,14 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
       const maxN = o ? maxRecruit(state, cityId, o) : 0;
       if (draft.amount > maxN) draft.amount = maxN;
       const cost = Math.round(draft.amount * GOLD_PER_RECRUIT);
+      const reserved = reservedLevy(state, cityId);
       body += `<div class="card">
         <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
           <span>징병 수: <strong>${fmtNum(draft.amount)}</strong>명</span>
           <span class="muted">필요 금: ${fmtNum(cost)} (보유 ${fmtNum(city.gold)})</span>
         </div>
         <input type="range" min="0" max="${maxN}" step="100" value="${draft.amount}" data-range="amount"/>
-        <div class="muted" style="font-size:11px;margin-top:4px">최대 징병 가능: ${fmtNum(maxN)}명 (징병 시 치안이 소폭 떨어집니다)</div>
+        <div class="muted" style="font-size:11px;margin-top:4px">최대 징병 가능: ${fmtNum(maxN)}명 (징병 시 치안이 소폭 떨어집니다)${reserved ? `<br/>이번 달에 이미 징병을 명한 <b>${fmtNum(reserved)}명</b>이 턴 종료에 들어옵니다.` : ''}</div>
       </div>`;
     } else if (cmdId === 'move') {
       body += `<div class="card" style="display:grid;gap:8px">
@@ -308,15 +314,18 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
     } else if (cmdId === 'recruit') {
       body += `<div class="card">
         <div style="font-size:12px;font-weight:700;margin-bottom:6px">등용할 재야 인물</div>
-        ${ronin.map((o) => `
-          <div class="officer-item${draft.targetOfficerId === o.id ? ' selected' : ''}" data-pick-target-off="${o.id}">
+        ${ronin.map((o) => {
+          // 다른 장수가 이미 설득하러 간 인재는 이번 달에는 다시 청할 수 없다
+          const busy = beingRecruited(state, o.id);
+          return `
+          <div class="officer-item${busy ? ' acted' : draft.targetOfficerId === o.id ? ' selected' : ''}" ${busy ? '' : `data-pick-target-off="${o.id}"`}>
             <div class="officer-portrait" style="width:40px;height:40px">${renderPortrait(state, o, { size: 40 })}</div>
             <div class="officer-info">
-              <strong>${esc(o.name)}</strong> <span class="muted">${esc(o.hanja)}</span>
+              <strong>${esc(o.name)}</strong> <span class="muted">${esc(o.hanja)}</span>${busy ? ' <span class="tag gold">설득 중</span>' : ''}
               <div class="officer-stats-mini">통${o.lead} 무${o.war} 지${o.int} 정${o.pol} 매${o.cha}</div>
             </div>
           </div>
-        `).join('')}
+        `; }).join('')}
       </div>`;
     } else if (cmdId === 'appoint') {
       const targetOff = draft.targetOfficerId ? getOfficer(state, draft.targetOfficerId) : null;
@@ -380,7 +389,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
       const targets = Object.values(state.cities)
         .filter((tc) => tc.owner !== city.owner)
         .sort((a, b) => Number(near.has(b.id)) - Number(near.has(a.id)) || FACTION_IDS.indexOf(a.owner) - FACTION_IDS.indexOf(b.owner));
-      // 그 성에 누가 있는지 알면(밀정 보고·동맹) 실제 지력으로, 모르면 흔한 값으로 성공률을 가늠한다
+      // 그 성에 누가 있는지 알면(밀정 보고) 실제 지력으로, 모르면 흔한 값으로 성공률을 가늠한다
       const tk = draft.targetCityId ? cityIntel(state, draft.targetCityId) : null;
       const guards = tk && tk.intel !== 'unknown' ? intelOfficers(state, tk).map((x) => stat(state, x, 'int')) : [];
       const chance = o ? spyChance(state, o, guards.length ? Math.max(...guards) : 45) : 0;
@@ -489,7 +498,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
         <div class="modal-body">${body}${errBox}</div>
         <div class="modal-foot">
           <button type="button" data-close>취소</button>
-          <button type="button" class="btn-primary" data-exec ${err ? 'disabled' : ''}>실행</button>
+          <button type="button" class="btn-primary" data-exec ${err ? 'disabled' : ''}>${cmd.deferred ? '명령 내리기' : '실행'}</button>
         </div>
       </div>
     </div>`;
@@ -591,7 +600,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
     const execBtn = modalRoot.querySelector('[data-exec]');
     if (execBtn) {
       execBtn.addEventListener('click', () => {
-        const res = runCommand(state, cmdId, buildCtx());
+        const res = giveOrder(state, cmdId, buildCtx());
         hooks.onDone(res);
       });
     }

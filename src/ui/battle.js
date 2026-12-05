@@ -9,7 +9,7 @@ import { getOfficer, stat } from '../engine/state.js';
 import { FACTIONS } from '../data/factions.js';
 import { CITIES } from '../data/cities.js';
 import { TROOP_TYPES, TERRAIN } from '../data/constants.js';
-import { clamp, esc, fmtNum } from '../core/util.js';
+import { clamp, esc, fmtNum, josa } from '../core/util.js';
 import { renderPortrait, portraitImageFor } from './portrait.js';
 import { TILE_ART, GROUND_ART, DECAL_ART, unitArt } from './assets.js';
 
@@ -901,7 +901,7 @@ export class BattleView {
               <div class="stat-bar"><div class="stat-fill high" style="width:${Math.max(0, r.hpB)}%"></div></div>
             </div>`).join('')}
           </div>
-          <p class="duel-outcome" style="font-size:13.5px;margin:10px 0 0">${winner == null ? '두 장수가 말을 돌렸다. 무승부다.' : `<b>${esc(winner.name)}</b>이(가) 일기토에서 이겼다.${d.loserDead ? ' 패한 장수는 그 자리에서 쓰러졌다.' : ''}`}</p>
+          <p class="duel-outcome" style="font-size:13.5px;margin:10px 0 0">${winner == null ? '두 장수가 말을 돌렸다. 무승부다.' : `<b>${esc(winner.name)}</b>${josa(winner.name, '이가')} 일기토에서 이겼다.${d.loserDead ? ' 패한 장수는 그 자리에서 쓰러졌다.' : ''}`}</p>
         </div>
         <div class="modal-foot"><button type="button" class="btn-primary" data-close-duel>전투 계속</button></div>
       </div>
@@ -920,7 +920,7 @@ export class BattleView {
             <div class="duel-vs">對</div>
             ${this._duelSide(target)}
           </div>
-          <p class="duel-outcome" style="text-align:center"><b>${esc(from?.name || '적장')}</b>이(가) <b>${esc(target?.name || '아군 장수')}</b>에게 일기토를 신청했습니다. 거절하면 사기가 조금 떨어집니다.</p>
+          <p class="duel-outcome" style="text-align:center"><b>${esc(from?.name || '적장')}</b>${josa(from?.name || '적장', '이가')} <b>${esc(target?.name || '아군 장수')}</b>에게 일기토를 신청했습니다. 거절하면 사기가 조금 떨어집니다.</p>
         </div>
         <div class="modal-foot">
           <button type="button" data-duel-answer="no">거절한다</button>
