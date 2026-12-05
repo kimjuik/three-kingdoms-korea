@@ -176,16 +176,20 @@ def main() -> None:
             print("map:", dst, os.path.getsize(dst))
     emit("map:", group_map)
 
-    # Strategic map miniatures (soft radial fade to black -> alpha)
+    # Strategic map miniatures (soft radial fade to black -> alpha).
+    # A miniature that can fill more than 640px on screen also gets a copy twice the size (-hi) for close zooms on
+    # dense displays; the game swaps it in only there. Forest patches stay small on screen, so they get no large copy
     def group_sprite() -> None:
-        for name, sz, thresh, lo, hi, rad in [
-            ("relief-mountains", 640, 68, 12, 64, 2.8),
-            ("relief-forest", 640, 58, 10, 54, 2.4),
+        for name, sz, thresh, lo, hi, rad, large in [
+            ("relief-mountains", 640, 68, 12, 64, 2.8, True),
+            ("relief-forest", 640, 58, 10, 54, 2.4, False),
         ]:
             src = os.path.join(assets_dir, "sprites", f"{name}.jpg")
-            dst = os.path.join(out_dir, "sprites", f"{name}.webp")
-            process_alpha(src, dst, sz, thresh, lo, hi, rad, quality=88)
-            print("sprite:", dst, os.path.getsize(dst))
+            copies = [(name, sz)] + ([(f"{name}-hi", sz * 2)] if large else [])
+            for out_name, size in copies:
+                dst = os.path.join(out_dir, "sprites", f"{out_name}.webp")
+                process_alpha(src, dst, size, thresh, lo, hi, rad * size / sz, quality=86 if size > sz else 88)
+                print("sprite:", dst, os.path.getsize(dst))
     emit("sprite:", group_sprite)
 
     # Faction city miniatures. Each nation is drawn with its own 7th-century way of building walls:
@@ -201,8 +205,10 @@ def main() -> None:
             dst = os.path.join(out_dir, "sprites", f"{name}.webp")
             # start the alpha ramp just above the backdrop level of this particular image
             lo = max(10, corner_level(src) + 5)
-            process_alpha(src, dst, 640, 62, lo, lo + 48, 2.2, quality=88)
-            print("city:", dst, os.path.getsize(dst))
+            for out_name, size in ((name, 640), (f"{name}-hi", 1280)):
+                dst = os.path.join(out_dir, "sprites", f"{out_name}.webp")
+                process_alpha(src, dst, size, 62, lo, lo + 48, 2.2 * size / 640, quality=86 if size > 640 else 88)
+                print("city:", dst, os.path.getsize(dst))
     emit("city:", group_city)
 
     # Strategic map villages and small landmarks (soft round ground patch fading to black -> alpha).
