@@ -237,15 +237,12 @@
   touch-action: none;
   user-select: none;
 }
-/* 지도 그림(바다·성·산·종이 결)을 담는 상자. 조작 중에는 이 상자째로 확대·옮겨서 보여 주고(다시 그리지 않는다), 멈춘 뒤에 다시 그린다 */
+/* 지도 그림(바다·성·산·종이 결)을 담는 상자. 조작 중에는 이 상자째로 조금씩(12% 안팎) 확대·옮겨서 보여 주고, 그 넘게 어긋나면 다시 그린다 */
 .map-canvas {
   position: absolute;
   inset: 0;
   z-index: 1;
   transform-origin: 0 0;
-  transition-property: transform;
-  transition-duration: 0ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 /* 육지 위 종이 결: 화면 공간에 고정(확대해도 선명), 육지 모양 마스크만 지도를 따라간다 */
@@ -448,10 +445,10 @@
   cursor: grab;
 }
 .map-svg.dragging { cursor: grabbing; }
-/* 지도를 확대·옮기는 동안(다시 그리기 전) 이름표는 잠시 숨긴다: 옛자리에 붙어 있으면 잘못된 곳을 가리킨다 */
-.map-labels { transition: opacity 0.18s ease; }
-.map-viewport.zooming .map-labels { opacity: 0; transition-duration: 0.07s; }
-.map-viewport.zooming .map-labels * { pointer-events: none; }
+/* 이름표는 확대·이동 중에도 매 프레임 지도를 따라다닌다 (숨겼다가 다시 보여 깜빡이지 않는다).
+   겹치거나 화면 밖으로 나간 이름표만 부드럽게 사라졌다가 나타난다 */
+.map-label, .map-geo-label, .map-city-card { transition: opacity 0.14s ease; }
+.map-label.hidden, .map-geo-label.hidden, .map-city-card.hidden { opacity: 0; pointer-events: none; }
 
 /* 작은 전도(미니맵): 기본 화면이 가까운 뷰라 먼 곳은 여기서 찾는다 */
 .map-minimap {

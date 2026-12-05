@@ -7,7 +7,8 @@
 // 도시와 도시 사이에는 농촌·전답·어촌·사찰·봉수대·관문 같은 작은 정거장들이 놓여 있다.
 import { CITIES, CITY_IDS, MAP_W, MAP_H, project } from '../data/cities.js';
 import { ROUTES, SEA_ROUTES } from '../data/routes.js';
-import { LAND, LAKES, RIVERS, MOUNTAINS, SEA_LABELS, ISLAND_LABELS, pointInRing } from '../data/geo.js';
+import { LAKES, RIVERS, MOUNTAINS, SEA_LABELS, ISLAND_LABELS, isLand } from '../data/geo.js';
+import { LAND_PATH, LAND_PATH_LARGE } from '../data/landOutline.js';
 import { buildSettlements, SETTLEMENT_KINDS } from '../data/settlements.js';
 import { FACTIONS, FACTION_IDS } from '../data/factions.js';
 import { TROOP_TYPES, ELITE_TYPES } from '../data/constants.js';
@@ -26,8 +27,24 @@ const MAX_ZOOM = 8;
 const MARGIN = 50;
 /** 화면 크기의 이 비율만큼 가장자리 밖까지 미리 그려 둔다. 조작 중에 그림을 통째로 옮겨도 가장자리가 빈 채로 드러나지 않는다 */
 const BLEED = 0.2;
-/** 휠·버튼·두 번 탭으로 확대할 때 그림이 부드럽게 따라오는 시간 */
-const ZOOM_MS = 240;
+/**
+ * 그려 둔 그림을 이만큼(로그 눈금) 늘리거나 줄이기 전에 한 번씩 다시 그린다. 12%까지의 흐림은 눈에 안 띄지만
+ * 그 너머는 흐릿하다. 다시 그리는 것이 가벼워서(길·바다 이름의 투명도를 색에 섞어 뒀다) 자주 해도 부담이 없다
+ */
+const REBASE = 0.12;
+/** 손·휠 조작이 멈춘 뒤 그 자리에 딱 맞게 다시 그릴 때까지 기다리는 시간 */
+const SETTLE_MS = 150;
+/**
+ * 화면이 목표 카메라를 따라올 때의 시간 상수(ms). 제어(臨界) 감쇠 용수철이라 속도가 0에서 천천히 붙고 부드럽게 닳는다.
+ * 남은 거리의 일정 비율씩 다가오는(지수 감속) 방식과 달리 휠 한 칸마다 속도가 튀지 않고, 조작이 이어져 도중에
+ * 목표가 바뀌어도 속도가 그대로 이어진다. 이 시간에 속도가 가장 빠르고, 3.9배가 지나면 90%가 따라온다
+ * (휠 한 칸은 45ms에 26%, 90ms에 59%, 175ms에 90%)
+ */
+const TAU = { wheel: 45, pinchWheel: 45, button: 60, doubleTap: 70, pan: 80, fly: 95 };
+/** 마우스 휠 한 칸(100)의 배율. 트랙패드처럼 잘게 쪼개져 오는 휠도 같은 비례식이라 입력량에 비례해 확대된다 */
+const WHEEL_ZOOM = Math.log(1.17) / 100;
+/** 트랙패드 핀치(ctrl+휠)의 배율. 핀치 이벤트의 deltaY는 대략 -10~10 사이로 온다 */
+const PINCH_ZOOM = 0.01;
 /** 바다 그림: 나침반(그림 중심)이 동해에 오도록 한 장으로 깐다 */
 const SEA_IMG = { x: -580, y: -1370, size: 3400 };
 /** 육지 산수도: 지도 전체 폭에 맞춘 한 장을 육지 모양으로만 보이게 한다 */
@@ -52,7 +69,7 @@ function lineToPath(pts) {
   }).join(' ');
 }
 
-const onLand = (lon, lat) => LAND.some((l) => l.rings.some((r) => pointInRing(lon, lat, r)));
+const onLand = isLand;
 
 /** 숲 장식을 뿌릴 산림 지대: [경도, 위도, 가로 반경(도), 세로 반경(도), 개수] */
 const FOREST_ZONES = [
@@ -129,8 +146,10 @@ const KIND_INFO = /** @type {Record<string, { art: string, size: number, lod: nu
 
 /** 정적 지형(회화 텍스처·해안선·강·해 이름·지형 장식) — 최초 1회 생성 */
 const STATIC_GEO = (() => {
-  const landD = LAND.map((l) => l.rings.map(ringToPath).join(' ')).join(' ');
-  const clipPaths = LAND.map((l) => `<path d="${l.rings.map(ringToPath).join(' ')}"/>`).join('');
+  // 육지 외곽선은 실제 해안선이다(landOutline.js). 점이 만 개 넘어 브라우저는 한 번만 읽어 둔다
+  const landD = LAND_PATH;
+  // 외곽선 좌표는 0.1 단위 정수라 쓰는 곳마다 scale(0.1)로 줄인다
+  const clipPaths = `<path d="${LAND_PATH}" transform="scale(0.1)" clip-rule="evenodd"/>`;
 
   const lakePaths = LAKES.map((l) =>
     `<path d="${ringToPath(l.ring)}" fill="#17384a" stroke="rgba(120,175,198,0.5)" stroke-width="1.2" vector-effect="non-scaling-stroke"/>`
@@ -140,9 +159,10 @@ const STATIC_GEO = (() => {
     `<path d="${lineToPath(r.pts)}" fill="none" stroke="#2f6a86" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8" vector-effect="non-scaling-stroke"/>`
   ).join('');
 
+  // 요소마다 opacity를 주면 브라우저는 그 요소를 따로 그린 뒤 겹쳐 합성한다(느리다). 투명도는 색에 섞는다(stroke-opacity·fill-opacity)
   const seaLabels = SEA_LABELS.map((s) => {
     const { x, y } = project(s.lon, s.lat);
-    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="13" letter-spacing="5" fill="#5d8aa6" opacity="0.62" font-family="var(--font-serif)" stroke="#060b12" stroke-width="3" paint-order="stroke">${esc(s.name)}</text>`;
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="13" letter-spacing="5" fill="#5d8aa6" fill-opacity="0.62" stroke="#060b12" stroke-opacity="0.62" stroke-width="3" paint-order="stroke" font-family="var(--font-serif)">${esc(s.name)}</text>`;
   }).join('');
 
   const relief = MOUNTAINS.map((m) => {
@@ -332,6 +352,12 @@ export class StrategyMap {
     this.onTargetArmy = callbacks.onTargetArmy || (() => {});
     this.onTargetCity = callbacks.onTargetCity || (() => {});
     this.cam = { x: MAP_W * 0.56, y: MAP_H * 0.56, zoom: 1.2 };
+    /** 지금 화면에 보이는 카메라. cam(목표)을 용수철처럼 따라오며, 손가락·끌기는 곧바로 맞춰진다 */
+    this.dcam = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom };
+    /** 보이는 배율의 로그값. 배율은 로그 눈금으로 다룬다(어느 배율에서든 몇 배 커지는지가 같게 보인다) */
+    this._lz = Math.log(this.cam.zoom);
+    /** 보이는 카메라의 속도: 박아 둔 점의 화면 속도(px/s)와 로그 배율의 속도(1/s). 도중에 목표가 바뀌어도 이어진다 */
+    this._vel = { x: 0, y: 0, z: 0 };
     this.state = null;
     this.selectedCity = null;
     this.selectedArmyId = null;
@@ -351,14 +377,20 @@ export class StrategyMap {
     this._revealTimer = null;
     this._settleTimer = null;
     this._mountedAt = performance.now();
-    /** 실제로 화면에 그려진 카메라. 조작 중에는 cam(목표)과 다르고, 그 차이만큼 그림을 통째로 확대·옮겨서 보여 준다 */
+    /** 실제로 그린 카메라(viewBox). 화면에 보이는 것은 이 그림을 dcam과의 차이만큼 통째로 확대·옮긴 것이다 */
     this.rcam = null;
+    /** dcam이 cam을 따라오는 동안 돌아가는 애니메이션 (0이면 멈춰 있다) */
+    this._raf = 0;
+    /** 따라오는 동안 화면에 박아 두는 지도 위의 한 점과 그 점의 화면 자리 (지도 화면 좌표 px) */
+    this._anchor = null;
+    this._tau = TAU.wheel;
+    this._lastT = 0;
+    /** 종이 결 마스크를 마지막으로 맞춘 확대율 */
+    this._grainZ = 0;
     /** 화면 가장자리 밖까지 미리 그려 두는 폭(px). 조작 중에 그림을 옮겨도 가장자리가 빈 채로 드러나지 않게 한다 */
     this.bleed = { x: 0, y: 0 };
     /** @type {{ l: number, r: number, t: number, b: number } | null} 작은 전도가 차지하는 자리 (지도 화면 좌표). 화면 크기가 바뀔 때만 잰다 */
     this.mmRect = null;
-    /** 조작 중에 그림만 다시 그리고 이름표는 아직 다시 놓지 않은 상태인가 */
-    this._labelsDirty = false;
     this._mount();
     this._resizeObserver = new ResizeObserver(() => this._resize());
     this._resizeObserver.observe(container);
@@ -369,13 +401,14 @@ export class StrategyMap {
     this._resizeObserver?.disconnect();
     if (this._revealTimer) clearTimeout(this._revealTimer);
     if (this._settleTimer) clearTimeout(this._settleTimer);
+    if (this._raf) cancelAnimationFrame(this._raf);
   }
 
-  /** 지도를 부드럽게 다른 곳으로 옮긴다 (이미 그린 그림을 미끄러뜨리고, 멈춘 뒤 그 자리에 다시 그린다) */
+  /** 지도를 부드럽게 다른 곳으로 옮긴다 */
   _panTo(x, y) {
     this.cam.x = x;
     this.cam.y = y;
-    this._moveCamera({ animate: 260 });
+    this._follow({ smooth: TAU.pan });
   }
 
   /**
@@ -418,13 +451,15 @@ export class StrategyMap {
           <image href="${SEA_TEXTURE}" x="${sea.x}" y="${sea.y}" width="${sea.size}" height="${sea.size}" preserveAspectRatio="xMidYMid meet"/>
           <g data-role="sea-labels" pointer-events="none">${STATIC_GEO.seaLabels}</g>
           <g pointer-events="none">
-            <path d="${STATIC_GEO.landD}" fill="none" stroke="#2f7d97" stroke-width="14" stroke-opacity="0.14" stroke-linejoin="round"/>
-            <path d="${STATIC_GEO.landD}" fill="none" stroke="#2f7d97" stroke-width="8" stroke-opacity="0.24" stroke-linejoin="round"/>
-            <path d="${STATIC_GEO.landD}" fill="none" stroke="#2f7d97" stroke-width="3" stroke-opacity="0.42" stroke-linejoin="round"/>
+            <g transform="scale(0.1)" fill="none" stroke-linejoin="round">
+              <path data-role="coast" d="${STATIC_GEO.landD}" stroke="#2f7d97" stroke-width="140" stroke-opacity="0.14"/>
+              <path data-role="coast" d="${STATIC_GEO.landD}" stroke="#2f7d97" stroke-width="80" stroke-opacity="0.24"/>
+              <path data-role="coast" d="${STATIC_GEO.landD}" stroke="#2f7d97" stroke-width="30" stroke-opacity="0.42"/>
+            </g>
             <image href="${LAND_TEXTURE}" x="${land.x.toFixed(1)}" y="${land.y.toFixed(1)}" width="${land.size.toFixed(1)}" height="${land.size.toFixed(1)}"
               preserveAspectRatio="xMidYMid meet" clip-path="url(#land-clip)"/>
             <g data-role="territory" clip-path="url(#land-clip)"></g>
-            <path d="${STATIC_GEO.landD}" fill="none" stroke="rgba(243,219,160,0.66)" stroke-width="1" vector-effect="non-scaling-stroke"/>
+            <path data-role="coast" transform="scale(0.1)" d="${STATIC_GEO.landD}" fill="none" stroke="rgba(243,219,160,0.66)" stroke-width="10" vector-effect="non-scaling-stroke"/>
             ${STATIC_GEO.lakePaths}${STATIC_GEO.riverPaths}
             <g data-role="routes"></g>
             ${STATIC_GEO.edgeFog}
@@ -445,7 +480,7 @@ export class StrategyMap {
       <div class="map-legend" data-role="legend"></div>
       <div class="map-minimap" data-role="minimap" title="전도(全圖) — 누른 곳으로 이동">
         <svg viewBox="${-MARGIN} ${-MARGIN} ${MAP_W + MARGIN * 2} ${MAP_H + MARGIN * 2}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-          <path d="${STATIC_GEO.landD}" fill="#4a5442" stroke="#7fa3ad" stroke-width="6" stroke-opacity="0.45"/>
+          <g transform="scale(0.1)"><path d="${STATIC_GEO.landD}" fill="#4a5442" stroke="#7fa3ad" stroke-width="60" stroke-opacity="0.45"/></g>
           <g data-role="mm-cities"></g>
           <rect data-role="mm-view" fill="rgba(243,219,160,0.12)" stroke="#f3dba0" vector-effect="non-scaling-stroke"/>
         </svg>
@@ -484,7 +519,7 @@ export class StrategyMap {
     // 육지 모양 마스크만 카메라를 따라 움직인다 (수묵 화폭처럼 보이게 한다).
     // (타일 크기 200px에 주파수 0.05·0.075라서 겹침 없이 이어진다)
     const grain = `<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='g' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.05 0.075' numOctaves='4' seed='11' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncR type='linear' slope='2.1' intercept='-0.55'/><feFuncG type='linear' slope='2.1' intercept='-0.55'/><feFuncB type='linear' slope='2.1' intercept='-0.55'/></feComponentTransfer></filter><rect width='200' height='200' filter='url(#g)'/></svg>`;
-    const landMask = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${MAP_W} ${MAP_H}' preserveAspectRatio='none'><path d="${STATIC_GEO.landD}" fill='#fff'/></svg>`;
+    const landMask = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${MAP_W} ${MAP_H}' preserveAspectRatio='none'><g transform='scale(0.1)'><path d="${STATIC_GEO.landD}" fill='#fff'/></g></svg>`;
     this.elGrain.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(grain)}")`;
     const mask = `url("data:image/svg+xml,${encodeURIComponent(landMask)}")`;
     this.elGrain.style.maskImage = mask;
@@ -508,6 +543,11 @@ export class StrategyMap {
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       this.moved = false;
       if (this.pointers.size === 1) {
+        // 화면이 아직 목표를 따라오는 중이라면 목표를 지금 보이는 곳에 맞춘다. 끌기는 손가락 밑의 지점에서 시작해야 한다
+        if (this._raf) {
+          this.cam = { x: this.dcam.x, y: this.dcam.y, zoom: this.dcam.zoom };
+          this._stopFollow();
+        }
         this.dragStart = { x: e.clientX, y: e.clientY, cx: this.cam.x, cy: this.cam.y };
         svg.classList.add('dragging');
       } else if (this.pointers.size === 2) {
@@ -526,7 +566,7 @@ export class StrategyMap {
         this.cam.x = this.pinchStart.world.x - (info.mid.x - this.viewW / 2) / z;
         this.cam.y = this.pinchStart.world.y - (info.mid.y - this.viewH / 2) / z;
         this.moved = true;
-        this._moveCamera();
+        this._follow();
         return;
       }
       if (this.pointers.size === 1 && this.dragStart) {
@@ -536,7 +576,7 @@ export class StrategyMap {
         if (!this.moved) return;
         this.cam.x = this.dragStart.cx - dx / this.cam.zoom;
         this.cam.y = this.dragStart.cy - dy / this.cam.zoom;
-        this._moveCamera();
+        this._follow();
       }
     });
 
@@ -558,17 +598,23 @@ export class StrategyMap {
 
     svg.addEventListener('wheel', (e) => {
       e.preventDefault();
-      // 트랙패드: 두 손가락 끌기는 이동, 핀치(ctrl+wheel)는 확대. 마우스 휠은 확대
+      // 줄 단위로 오는 브라우저(Firefox)는 한 줄을 33픽셀로 환산한다
+      const unit = e.deltaMode === 1 ? 33 : 1;
+      const dx = e.deltaX * unit;
+      const dy = e.deltaY * unit;
+      // 트랙패드: 두 손가락 끌기는 이동, 핀치(ctrl+휠)는 확대. 마우스 휠은 확대
       const pinch = e.ctrlKey || e.metaKey;
-      if (!pinch && e.deltaX !== 0 && e.deltaMode === 0) {
-        this.cam.x += (e.deltaX + e.deltaY) / this.cam.zoom;
-        this._moveCamera();
+      if (!pinch && dx !== 0 && e.deltaMode === 0) {
+        this.cam.x += (dx + dy) / this.cam.zoom;
+        this._follow();
         return;
       }
-      // 화면 좌표는 지도 화면(컨테이너) 기준이다. 그림이 통째로 확대·옮겨져 있는 중에도 목표 카메라와 맞아떨어진다
+      // 입력량에 비례해 확대한다. 마우스 휠 한 칸(±100)은 1.17배이고, 트랙패드처럼 작은 값이 잘게 쪼개져 올 때는
+      // 그만큼씩 조금씩 확대된다 (전에는 사소한 움직임에도 매번 한 칸만큼 뛰었다)
+      const amount = clamp(-dy * (pinch ? PINCH_ZOOM : WHEEL_ZOOM), -1.2, 1.2);
+      // 화면 좌표는 지도 화면(컨테이너) 기준이다
       const rect = this.container.getBoundingClientRect();
-      this._zoomBy(pinch ? 1 + Math.max(-0.4, Math.min(0.4, -e.deltaY * 0.9)) : e.deltaY > 0 ? 0.86 : 1.17,
-        { x: e.clientX - rect.left, y: e.clientY - rect.top });
+      this._zoomBy(Math.exp(amount), { x: e.clientX - rect.left, y: e.clientY - rect.top }, pinch ? TAU.pinchWheel : TAU.wheel);
     }, { passive: false });
 
     // 컨텍스트 메뉴(길게 누르기)로 지도 조작이 끊기지 않게 한다
@@ -595,7 +641,7 @@ export class StrategyMap {
         const q = pt.matrixTransform(ctm.inverse());
         this.cam.x = clamp(q.x, 0, MAP_W);
         this.cam.y = clamp(q.y, 0, MAP_H);
-        this._moveCamera();
+        this._follow();
       };
       mm.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
@@ -613,17 +659,17 @@ export class StrategyMap {
       const btn = /** @type {Element} */ (e.target).closest('button[data-zoom]');
       if (!btn) return;
       const mode = btn.getAttribute('data-zoom');
-      if (mode === 'in') this._zoomBy(1.3, { x: this.viewW / 2, y: this.viewH / 2 });
-      else if (mode === 'out') this._zoomBy(1 / 1.3, { x: this.viewW / 2, y: this.viewH / 2 });
+      const mid = { x: this.viewW / 2, y: this.viewH / 2 };
+      if (mode === 'in') this._zoomBy(1.3, mid, TAU.button);
+      else if (mode === 'out') this._zoomBy(1 / 1.3, mid, TAU.button);
       else if (mode === 'all') {
-        this.cam = { x: MAP_W / 2, y: MAP_H / 2, zoom: this.minZoom() };
-        this._applyCamera();
+        this._flyTo(MAP_W / 2, MAP_H / 2, this.minZoom());
       } else if (mode === 'home') {
         const cap = this.state && FACTIONS[this.state.player]?.capital;
         const home = (cap && this.state.cities[cap]?.owner === this.state.player)
           ? cap
           : this.state && Object.values(this.state.cities).find((c) => c.owner === this.state.player)?.id;
-        if (home) this.centerOn(home, this.homeZoom());
+        if (home) this._flyTo(CITIES[home].x, CITIES[home].y, this.homeZoom());
       }
     });
   }
@@ -640,10 +686,11 @@ export class StrategyMap {
     const now = performance.now();
     if (this.lastTap && now - this.lastTap.t < 320 && Math.hypot(this.lastTap.x - px, this.lastTap.y - py) < 28) {
       this.lastTap = null;
-      // 홈 배율보다 들어가 있으면 원래대로, 아니면 두 배 남짓 더 들어간다
+      // 홈 배율보다 들어가 있으면 원래대로, 아니면 두 배 가까이 더 들어간다
       const home = this.homeZoom();
-      const targetZoom = this.cam.zoom > home * 1.9 ? home : Math.min(MAX_ZOOM, Math.max(this.cam.zoom, home) * 2.2);
-      this._zoomTo(targetZoom, { x: px, y: py });
+      const cur = this.dcam.zoom;
+      const targetZoom = cur > home * 1.9 ? home : Math.min(MAX_ZOOM, Math.max(cur, home) * 1.9);
+      this._zoomTo(targetZoom, { x: px, y: py }, TAU.doubleTap);
       return;
     }
     this.lastTap = { t: now, x: px, y: py };
@@ -701,9 +748,9 @@ export class StrategyMap {
     this._applyCamera();
   }
 
-  /** 지도 전체가 통째로 보이는 최소 확대율. 바다 그림보다 화면이 커지지 않도록 넓은 화면에서는 올린다 */
+  /** 가장 멀리서 보는 배율: 지도 전체가 화면에 가득 차는 정도. 그보다 더 줄이면 지도만 작아지고 바다가 넓게 드러난다 */
   minZoom() {
-    return Math.max(MIN_ZOOM, this.viewW / 2522, this.viewH / 2946);
+    return Math.max(MIN_ZOOM, Math.min(this.viewW / (MAP_W + MARGIN * 2), this.viewH / (MAP_H + MARGIN * 2)));
   }
 
   /**
@@ -727,96 +774,223 @@ export class StrategyMap {
     this.cam.zoom = clamp(this.cam.zoom, this.minZoom(), MAX_ZOOM);
   }
 
+  /** 지도 위의 한 점이 화면에서 어디에 오는지 */
+  _toScreen(p, cam) {
+    return { x: this.viewW / 2 + (p.x - cam.x) * cam.zoom, y: this.viewH / 2 + (p.y - cam.y) * cam.zoom };
+  }
+
+  /** 따라오는 움직임과 조작 뒤의 마무리를 멈춘다 */
+  _stopFollow() {
+    if (this._raf) cancelAnimationFrame(this._raf);
+    this._raf = 0;
+    if (this._settleTimer) clearTimeout(this._settleTimer);
+    this._settleTimer = null;
+    this._anchor = null;
+    this._vel.x = this._vel.y = this._vel.z = 0;
+  }
+
   /**
-   * 카메라를 실제로 그린다(무겁다: 그림 전체·종이 결·이름표·단계별 상세를 다시 그린다).
-   * 조작 중에는 부르지 않고 _moveCamera로 이미 그린 그림을 옮겨 보이다가, 조작이 멈춘 뒤 여기서 한 번에 그린다.
-   * @param {{ labels?: boolean }} [opts] labels: false면 이름표를 다시 놓지 않는다 (조작 중 이름표는 숨겨져 있으니)
+   * 목표 카메라(cam)를 정했으니 화면이 따라오게 한다.
+   * @param {{ smooth?: number, anchor?: { x: number, y: number } | null }} [opts]
+   *   smooth  얼마나 부드럽게 따라올지 정하는 시간 상수(ms). 0이면 손가락·끌기처럼 곧바로 맞춘다
+   *   anchor  따라오는 동안 화면에 박아 둘 점 (지도 화면 좌표). 없으면 화면 가운데
    */
-  _applyCamera({ labels = true } = {}) {
+  _follow({ smooth = 0, anchor = null } = {}) {
     if (this.viewW < 2) return;
-    if (this._settleTimer) {
-      clearTimeout(this._settleTimer);
-      this._settleTimer = null;
-    }
+    const moving = !!this._raf;
+    const prev = this._anchor;
+    const V = this._vel;
+    if (this._raf) cancelAnimationFrame(this._raf);
     this._clampCam();
-    const z = this.cam.zoom;
+    if (this._settleTimer) clearTimeout(this._settleTimer);
+    this._settleTimer = null;
+    if (!smooth) {
+      // 손을 따라 곧바로 맞춘다. 손이 멈추면 그 자리에 딱 맞게 한 번 더 그린다
+      this._raf = 0;
+      this._anchor = null;
+      V.x = V.y = V.z = 0;
+      this.dcam = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom };
+      this._lz = Math.log(this.dcam.zoom);
+      this._present();
+      this._settleTimer = setTimeout(() => {
+        this._settleTimer = null;
+        if (!this._raf) this._applyCamera();
+      }, SETTLE_MS);
+      return;
+    }
+    const screen = anchor || { x: this.viewW / 2, y: this.viewH / 2 };
+    // 멈춰 있던 곳에서 시작하면 속도는 0에서. 움직이던 중에 목표가 바뀌면 속도는 그대로 이어진다
+    if (!(moving && prev)) V.x = V.y = V.z = 0;
+    else if (screen.x !== prev.x || screen.y !== prev.y) {
+      // 박아 둔 점을 옮기면(커서 ↔ 화면 가운데) 새 점의 속도는 확대할 때의 흐름(기준점에서 먼 곳이 빨리 움직인다)을 받는다
+      V.x += (screen.x - prev.x) * V.z;
+      V.y += (screen.y - prev.y) * V.z;
+    }
+    // 기준점 밑의 지도 위치를 지금 보이는 카메라에서 구한다. 화면과 목표가 모두 이 점을 같은 자리에 두므로 커서 밑이 흐르지 않는다
+    this._anchor = { world: this._toWorld(screen), x: screen.x, y: screen.y };
+    this._tau = smooth;
+    // 멈춰 있던 곳에서 시작할 때만 시계를 다시 맞춘다. 움직이던 중이라면 지난 프레임부터 시간이 이어져야 칸이 바뀔 때 주춤하지 않는다
+    if (!moving) this._lastT = performance.now();
+    this._raf = requestAnimationFrame((t) => this._step(t));
+  }
+
+  /**
+   * 따라오는 애니메이션의 한 프레임. 제어 감쇠 용수철(x'' = w²(목표 − x) − 2w·x')을 정확히 한 걸음 밟는다.
+   * 차분법으로 조금씩 밀지 않고 닫힌 꼴로 계산하니 프레임이 아무리 길어도 튀지 않는다
+   */
+  _step(now) {
+    this._raf = 0;
+    const T = this.cam;
+    const D = this.dcam;
+    const A = this._anchor;
+    const V = this._vel;
+    const s = Math.min(0.064, Math.max(0.001, (now - this._lastT) / 1000));
+    this._lastT = now;
+    const w = 1000 / this._tau;
+    // 목표: 박아 둔 점이 목표 카메라에서 (tx, ty)에 보이고, 배율은 로그 눈금에서 tz
+    const tx = this.viewW / 2 + (A.world.x - T.x) * T.zoom;
+    const ty = this.viewH / 2 + (A.world.y - T.y) * T.zoom;
+    const tz = Math.log(T.zoom);
+    // 목표까지 남은 양
+    const dx = A.x - tx;
+    const dy = A.y - ty;
+    const dz = this._lz - tz;
+    const u = w * s;
+    const e = Math.exp(-u);
+    // x(t) = (x₀(1 + wt) + v₀t)e⁻ʷᵗ, v(t) = (v₀(1 − wt) − w²x₀t)e⁻ʷᵗ  (x는 목표 기준)
+    const nx = (dx * (1 + u) + V.x * s) * e;
+    const ny = (dy * (1 + u) + V.y * s) * e;
+    const nz = (dz * (1 + u) + V.z * s) * e;
+    V.x = (V.x * (1 - u) - dx * s * w * w) * e;
+    V.y = (V.y * (1 - u) - dy * s * w * w) * e;
+    V.z = (V.z * (1 - u) - dz * s * w * w) * e;
+    // 목표에 닿고 속도도 거의 다 죽었으면 끝낸다. 속도가 남아 있으면 지나치는 중일 수 있으니 못 박지 않는다
+    const done = Math.abs(nz) < 0.0015 && Math.hypot(nx, ny) < 0.35 && Math.abs(V.z) < 0.08 && Math.hypot(V.x, V.y) < 30;
+    if (done) {
+      D.x = T.x;
+      D.y = T.y;
+      D.zoom = T.zoom;
+      this._lz = tz;
+      this._anchor = null;
+      V.x = V.y = V.z = 0;
+    } else {
+      A.x = tx + nx;
+      A.y = ty + ny;
+      this._lz = tz + nz;
+      // 배율만큼 커진 뒤 기준점이 화면의 제자리에 오도록 카메라를 정한다
+      D.zoom = Math.exp(this._lz);
+      D.x = A.world.x - (A.x - this.viewW / 2) / D.zoom;
+      D.y = A.world.y - (A.y - this.viewH / 2) / D.zoom;
+    }
+    this._present(done);
+    if (!done) this._raf = requestAnimationFrame((t) => this._step(t));
+  }
+
+  /**
+   * 보이는 카메라(dcam)대로 화면에 보인다. 그려 둔 그림을 통째로 확대·옮기는 것은 가볍다(프레임당 8ms 유지).
+   * 그림이 REBASE 넘게 늘거나 줄거나 화면 가장자리가 빈 자리가 드러나면 그 자리에 다시 그린다
+   */
+  _present(final = false) {
+    if (this.viewW < 2) return;
+    const D = this.dcam;
+    const R = this.rcam;
+    const { x: bx, y: by } = this.bleed;
+    const k = R ? D.zoom / R.zoom : 1;
+    // 그려진 그림 위의 점이 보이는 카메라에서 (tx, ty)만큼 옮겨진 뒤 k배만큼 커진 자리에 오도록 한다
+    const tx = R ? (this.viewW / 2 - D.x * D.zoom) - k * (this.viewW / 2 - R.x * R.zoom) : 0;
+    const ty = R ? (this.viewH / 2 - D.y * D.zoom) - k * (this.viewH / 2 - R.y * R.zoom) : 0;
+    if (final || !R || Math.abs(Math.log(k)) > REBASE
+      || tx - k * bx > 0.5 || tx + k * (this.viewW + bx) < this.viewW - 0.5
+      || ty - k * by > 0.5 || ty + k * (this.viewH + by) < this.viewH - 0.5) {
+      this._redraw();
+      return;
+    }
+    if (Math.abs(tx) > 0.02 || Math.abs(ty) > 0.02 || Math.abs(k - 1) > 1e-4) this._setTransform({ tx, ty, k });
+    // 이름표는 화면 크기가 일정하니 보이는 카메라를 따라 매 프레임 옮겨 준다 (숨겼다가 다시 보이는 깜빡임이 없다)
+    this._placeLabels(D);
+  }
+
+  /**
+   * 보이는 카메라 자리에 지도를 실제로 그린다(그림 전체를 다시 그린다). 조작 중에는 _present가 어긋난 만큼이 12%를 넘을 때만 부른다
+   */
+  _redraw() {
+    const D = this.dcam;
+    const z = D.zoom;
     const w = this.viewW / z;
     const h = this.viewH / z;
     // 화면 가장자리 밖(bleed)까지 같이 그린다
     const bx = this.bleed.x / z;
     const by = this.bleed.y / z;
-    this.svg.setAttribute('viewBox', `${(this.cam.x - w / 2 - bx).toFixed(2)} ${(this.cam.y - h / 2 - by).toFixed(2)} ${(w + bx * 2).toFixed(2)} ${(h + by * 2).toFixed(2)}`);
-    this.rcam = { x: this.cam.x, y: this.cam.y, zoom: z };
+    this.svg.setAttribute('viewBox', `${(D.x - w / 2 - bx).toFixed(2)} ${(D.y - h / 2 - by).toFixed(2)} ${(w + bx * 2).toFixed(2)} ${(h + by * 2).toFixed(2)}`);
+    this.rcam = { x: D.x, y: D.y, zoom: z };
     this._setTransform(null);
-    this.container.classList.remove('zooming');
+    this._syncZoom(z);
+    // 종이 결의 육지 마스크를 지도 위치에 맞춘다 (크기는 확대율이 바뀔 때만 다시 정한다)
+    const pos = `${(this.viewW / 2 - D.x * z).toFixed(1)}px ${(this.viewH / 2 - D.y * z).toFixed(1)}px`;
+    if (Math.abs(z / this._grainZ - 1) > 1e-3) {
+      this._grainZ = z;
+      const size = `${(MAP_W * z).toFixed(1)}px ${(MAP_H * z).toFixed(1)}px`;
+      this.elGrain.style.maskSize = size;
+      this.elGrain.style.webkitMaskSize = size;
+    }
+    this.elGrain.style.maskPosition = pos;
+    this.elGrain.style.webkitMaskPosition = pos;
+    this.elGrain.style.backgroundPosition = pos;
+    this._updateMinimap(w, h);
+    this._placeLabels(D);
+  }
 
+  /** 확대율에 따라 달라지는 것: 상세 단계, 바다 이름과 길이 사라지는 정도 */
+  _syncZoom(z) {
+    // 값이 그대로면 건드리지 않는다 (이동만 할 때는 다시 그릴 것이 없다)
+    const set = (el, attr, v) => {
+      if (!el) return;
+      if (v == null) {
+        if (el.hasAttribute(attr)) el.removeAttribute(attr);
+      } else if (el.getAttribute(attr) !== v) el.setAttribute(attr, v);
+    };
     // 확대 단계: 0 멀리 · 1 산 · 2 산+숲 · 3 선택 성 상세 카드
     const lod = z < 0.9 ? 0 : z < 1.5 ? 1 : z < 2.3 ? 2 : 3;
     if (lod !== this.lod) {
       this.lod = lod;
       this.container.dataset.lod = String(lod);
     }
-    this.gSeaLabels.setAttribute('opacity', clamp(1 - (z - 1.3) / 1.1, 0, 0.95).toFixed(2));
-    this.svg.querySelector('[data-role="routes-land"]')?.setAttribute('opacity', clamp(1 - (z - 2.2) / 1.3, 0, 1).toFixed(2));
-    this.svg.querySelector('[data-role="routes-sea"]')?.setAttribute('opacity', clamp(1 - (z - 3.2) / 1.8, 0, 1).toFixed(2));
-    // 종이 결의 육지 마스크를 지도 위치에 맞춘다
-    const ox = this.viewW / 2 - this.cam.x * z;
-    const oy = this.viewH / 2 - this.cam.y * z;
-    const size = `${(MAP_W * z).toFixed(1)}px ${(MAP_H * z).toFixed(1)}px`;
-    const pos = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`;
-    this.elGrain.style.maskSize = size;
-    this.elGrain.style.webkitMaskSize = size;
-    this.elGrain.style.maskPosition = pos;
-    this.elGrain.style.webkitMaskPosition = pos;
-    this.elGrain.style.backgroundPosition = pos;
-    this._updateMinimap(w, h);
-    if (labels) this._labelsDirty = false;
-    else this._labelsDirty = true; // 이름표는 옛자리에 있다. 조작이 멈춘 뒤 반드시 다시 놓아야 한다
-    if (labels) this._placeLabels();
-  }
-
-  /**
-   * 카메라 목표를 옮기고 화면에 보여 준다(가볍다). 이미 그린 그림을 통째로 확대·이동하는 것으로 따라오게 하고,
-   * 조작이 멈춘 뒤에야 실제 자리에 다시 그린다. 다시 그리기 전까지 이름표는 잠시 숨긴다.
-   * @param {{ animate?: number }} [opts] animate: 부드럽게 따라오는 시간(ms). 0이면 곧바로 (손가락·끌기)
-   */
-  _moveCamera({ animate = 0 } = {}) {
-    if (this.viewW < 2) return;
-    this._clampCam();
-    const r = this.rcam;
-    const c = this.cam;
-    const k = r ? c.zoom / r.zoom : 1;
-    // 그려진 그림 위의 점이 목표 화면에서 (tx, ty)만큼 옮겨진 뒤 k배만큼 커진 자리에 오도록 한다
-    const tx = r ? (this.viewW / 2 - c.x * c.zoom) - k * (this.viewW / 2 - r.x * r.zoom) : 0;
-    const ty = r ? (this.viewH / 2 - c.y * c.zoom) - k * (this.viewH / 2 - r.y * r.zoom) : 0;
-    const { x: bx, y: by } = this.bleed;
-    // 옮긴 그림이 화면을 다 덮고 너무 많이 늘어나지도 않으면 통째로 옮긴다(두 배 반까지는 잠시 흐려도 그냥 미끄러뜨리는 편이 낫다).
-    // 아니면(가장자리가 드러난다 · 그보다 많이 늘어난다) 바로 다시 그린다
-    const covered = !!r && k >= 0.5 && k <= 2.5
-      && tx - k * bx <= 0.5 && tx + k * (this.viewW + bx) >= this.viewW - 0.5
-      && ty - k * by <= 0.5 && ty + k * (this.viewH + by) >= this.viewH - 0.5;
-    if (covered) {
-      if (Math.abs(tx) > 0.02 || Math.abs(ty) > 0.02 || Math.abs(k - 1) > 1e-4) this._setTransform({ tx, ty, k }, animate);
+    const fade = (from, span) => clamp(1 - (z - from) / span, 0, 1);
+    const sea = fade(1.3, 1.1);
+    const seaOp = (sea * 0.95).toFixed(2);
+    // 다 사라진 바다 이름은 아예 그리지 않는다
+    if (sea > 0) {
+      set(this.gSeaLabels, 'display', null);
+      set(this.gSeaLabels, 'opacity', seaOp === '0.95' ? null : seaOp);
     } else {
-      this._applyCamera({ labels: false });
+      set(this.gSeaLabels, 'display', 'none');
     }
-    this.container.classList.add('zooming');
-    if (this._settleTimer) clearTimeout(this._settleTimer);
-    this._settleTimer = setTimeout(() => {
-      this._settleTimer = null;
-      const now = this.rcam;
-      const settled = now && now.x === this.cam.x && now.y === this.cam.y && now.zoom === this.cam.zoom && !this._labelsDirty;
-      if (settled) this.container.classList.remove('zooming');
-      else this._applyCamera();
-    }, animate + 170);
-    this._updateMinimap(this.viewW / c.zoom, this.viewH / c.zoom);
+    const land = fade(2.2, 1.3).toFixed(2);
+    set(this.svg.querySelector('[data-role="routes-land"]'), 'opacity', land === '1.00' ? null : land);
+    const route = fade(3.2, 1.8).toFixed(2);
+    set(this.svg.querySelector('[data-role="routes-sea"]'), 'opacity', route === '1.00' ? null : route);
+    // 가장자리 선은 멀리서는 큰 섬만 그린다. 작은 섬 수백 개가 점처럼 흩어져 보이지 않게 한다
+    const coast = z < 1.5 ? LAND_PATH_LARGE : LAND_PATH;
+    if (coast !== this._coastPath) {
+      this._coastPath = coast;
+      for (const el of this.svg.querySelectorAll('[data-role="coast"]')) el.setAttribute('d', coast);
+    }
   }
 
-  /** 그려진 그림을 통째로 확대·옮긴다. t가 null이면 원위치(전환 없이 바로). animate(ms) 동안 부드럽게 따라온다 */
-  _setTransform(t, animate = 0) {
+  /** 목표 카메라 자리에 곧바로 그린다 (따라오는 움직임을 끊는다) */
+  _applyCamera() {
+    if (this.viewW < 2) return;
+    this._stopFollow();
+    this._clampCam();
+    this.dcam = { x: this.cam.x, y: this.cam.y, zoom: this.cam.zoom };
+    this._lz = Math.log(this.dcam.zoom);
+    this._redraw();
+  }
+
+  /** 그려진 그림을 통째로 (tx, ty)만큼 옮기고 k배만큼 크게 보인다. t가 null이면 원위치 */
+  _setTransform(t) {
     const el = this.canvas;
     if (!el) return;
-    el.style.transitionDuration = `${animate}ms`;
     el.style.transform = t ? `translate(${t.tx.toFixed(2)}px, ${t.ty.toFixed(2)}px) scale(${t.k.toFixed(5)})` : 'none';
   }
 
@@ -851,15 +1025,16 @@ export class StrategyMap {
    * 서로 겹치는 이름표는 중요한 것(선택·수도·아군)부터 보이고 나머지는 숨긴다. 확대하면 자리가 생겨 다시 나타난다.
    * 작은 전도와 상세 카드 밑에 가려질 이름표도 숨긴다 (반쯤 가린 이름표는 없느니만 못하다).
    */
-  _placeLabels() {
-    const z = this.cam.zoom;
-    const ox = this.viewW / 2 - this.cam.x * z;
-    const oy = this.viewH / 2 - this.cam.y * z;
-    const order = [...this.labelEls].sort((a, b) => b.pri - a.pri || a.y - b.y);
+  _placeLabels(cam = this.dcam) {
+    const z = cam.zoom;
+    const ox = this.viewW / 2 - cam.x * z;
+    const oy = this.viewH / 2 - cam.y * z;
     const mm = this._minimapRect();
     const placed = mm ? [mm] : [];
     const hits = (r) => placed.some((p) => !(r.r < p.l || r.l > p.r || r.b < p.t || r.t > p.b));
-    for (const l of order) {
+    const now = performance.now();
+    // labelEls는 중요한 것(선택·수도·아군)부터 차례로 정렬해 둔다
+    for (const l of this.labelEls) {
       const sx = ox + l.x * z;
       const sy = oy + l.y * z;
       // 도시 위치가 화면 안에 있을 때만 이름표를 단다 (화면 밖 도시의 이름표를 가장자리로 밀면 다른 도시 것처럼 보인다)
@@ -876,7 +1051,6 @@ export class StrategyMap {
         const spots = flip ? [...leftSpots, ...right] : [...right, ...leftSpots];
         const over = (x, y) => x < 8 || y < 8 || !!(mm && x < mm.r && x + l.w > mm.l && y < mm.b && y + l.h > mm.t);
         [left, top] = spots.find(([x, y]) => !over(x, y)) || spots[0];
-        l.flip = flip;
       }
       if (show && !l.card) {
         const pad = 2;
@@ -885,8 +1059,8 @@ export class StrategyMap {
         const cx = clamp(sx, w / 2 + 8, Math.max(w / 2 + 8, this.viewW - w / 2 - 8));
         const cy = top + l.h + 6 > this.viewH - 8 ? top - l.h - 8 : top;
         const rect = { l: cx - w / 2 - pad, r: cx + w / 2 + pad, t: cy - pad, b: cy + l.h + pad };
-        l.dx = cx - sx;
-        l.dy = cy - top;
+        left = cx;
+        top = cy;
         if (hits(rect)) show = false;
         else placed.push(rect);
       }
@@ -894,13 +1068,15 @@ export class StrategyMap {
       if (show && l.card) placed.push({ l: left, r: left + l.w, t: top, b: top + l.h });
       if (show !== l.shown) {
         l.shown = show;
-        l.el.style.display = show ? '' : 'none';
+        l.el.classList.toggle('hidden', !show);
+        if (!show) l.hiddenAt = now;
       }
-      if (!show) continue;
+      // 사라진 지 오래된 이름표는 자리를 다시 잡을 것이 없다. 사라지는 동안(0.2초)은 흐려지며 지도를 따라간다
+      if (!show && now - l.hiddenAt > 220) continue;
       if (l.card) {
         l.el.style.transform = `translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0)`;
       } else {
-        l.el.style.transform = `translate(-50%,0) translate3d(${(sx + l.dx).toFixed(1)}px,${(sy + l.dy).toFixed(1)}px,0)`;
+        l.el.style.transform = `translate(-50%,0) translate3d(${left.toFixed(1)}px,${top.toFixed(1)}px,0)`;
       }
     }
   }
@@ -908,7 +1084,6 @@ export class StrategyMap {
   _collectLabels() {
     this.labelEls = Array.from(this.elLabels.querySelectorAll('[data-ax]'), (node) => {
       const el = /** @type {HTMLElement} */ (node);
-      el.style.display = '';
       const card = el.dataset.anchor === 'tl';
       const troops = /** @type {HTMLElement|null} */ (el.querySelector('.ml-troops'));
       const w = el.offsetWidth || (card ? 220 : 80);
@@ -925,11 +1100,11 @@ export class StrategyMap {
         wShort: troops ? w - troops.offsetWidth - 6 : w,
         h: el.offsetHeight || (card ? 190 : 22),
         spr: Number(el.dataset.spr || 0), // 상세 카드: 고리 위치에서 성 왼쪽 가장자리까지의 거리 (지도 단위)
-        dx: 0, // 화면 가장자리로부터 밀어낸 양
-        dy: 0,
         shown: null,
+        hiddenAt: 0, // 이름표가 사라진 시각. 사라지는 동안에는 자리를 계속 따라간다
       };
     });
+    this.labelEls.sort((a, b) => b.pri - a.pri || a.y - b.y);
     this._placeLabels();
   }
 
@@ -940,26 +1115,38 @@ export class StrategyMap {
     return {
       mid,
       dist: Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)),
-      zoom: this.cam.zoom,
+      zoom: this.dcam.zoom,
       world: this._toWorld(mid),
     };
   }
 
-  _toWorld(p) {
-    return { x: this.cam.x + (p.x - this.viewW / 2) / this.cam.zoom, y: this.cam.y + (p.y - this.viewH / 2) / this.cam.zoom };
+  /** 지도 화면 위의 한 점 밑의 지도 위치. cam을 생략하면 지금 화면에 보이는 카메라 기준이다 */
+  _toWorld(p, cam = this.dcam) {
+    return { x: cam.x + (p.x - this.viewW / 2) / cam.zoom, y: cam.y + (p.y - this.viewH / 2) / cam.zoom };
   }
 
-  /** 화면 위의 한 점에 박힌 지도 위치가 그대로 있도록 확대율을 바꾼다 (그림이 부드럽게 따라온다) */
-  _zoomTo(zoom, anchor = { x: this.viewW / 2, y: this.viewH / 2 }, animate = ZOOM_MS) {
+  /**
+   * 화면 위의 한 점에 박힌 지도 위치가 그대로 있도록 확대율을 바꾼다. 화면은 smooth(ms)의 용수철 움직임으로 따라온다.
+   * 밑의 지점은 목표가 아니라 지금 보이는 카메라에서 구한다. 따라오는 중에 조작이 이어져도 커서 밑이 흐르지 않는다
+   */
+  _zoomTo(zoom, anchor = { x: this.viewW / 2, y: this.viewH / 2 }, smooth = TAU.wheel) {
     const w = this._toWorld(anchor);
     this.cam.zoom = clamp(zoom, this.minZoom(), MAX_ZOOM);
     this.cam.x = w.x - (anchor.x - this.viewW / 2) / this.cam.zoom;
     this.cam.y = w.y - (anchor.y - this.viewH / 2) / this.cam.zoom;
-    this._moveCamera({ animate });
+    this._follow({ smooth, anchor });
   }
 
-  _zoomBy(factor, anchor) {
-    this._zoomTo(this.cam.zoom * factor, anchor);
+  _zoomBy(factor, anchor, smooth) {
+    this._zoomTo(this.cam.zoom * factor, anchor, smooth);
+  }
+
+  /** 목표 자리로 날아간다. 화면 가운데에 있던 지점을 중심으로 확대율과 자리를 함께 바꾼다 */
+  _flyTo(x, y, zoom, smooth = TAU.fly) {
+    this.cam.x = x;
+    this.cam.y = y;
+    this.cam.zoom = clamp(zoom, this.minZoom(), MAX_ZOOM);
+    this._follow({ smooth });
   }
 
   centerOn(cityId, zoom) {
@@ -1162,7 +1349,7 @@ export class StrategyMap {
       }
     }
     this.gTerr.innerHTML = fills.map(({ cell, owner, f }) =>
-      `<path d="${cell.d}" fill="${f.color}" opacity="${owner === 'neutral' ? 0.1 : 0.26}"/>`
+      `<path d="${cell.d}" fill="${f.color}" fill-opacity="${owner === 'neutral' ? 0.1 : 0.26}"/>`
     ).join('')
       // 빛 번짐은 흐림 필터 대신 겹친 획으로 그린다. 필터는 지도를 다시 그릴 때마다 따로 계산해서 확대·이동을 느리게 한다
       + (glow ? `<g fill="none" stroke="#f3dba0" stroke-linecap="round" stroke-linejoin="round">
@@ -1187,7 +1374,7 @@ export class StrategyMap {
       const pb = CITIES[b];
       const hi = selectedCity && ((a === selectedCity && selAdj.has(b)) || (b === selectedCity && selAdj.has(a)));
       return `<line x1="${pa.x.toFixed(1)}" y1="${pa.y.toFixed(1)}" x2="${pb.x.toFixed(1)}" y2="${pb.y.toFixed(1)}"
-        stroke="${hi ? '#f3dba0' : 'rgba(232,205,142,0.7)'}" stroke-width="${hi ? 2.2 : 1.7}" stroke-linecap="round" stroke-dasharray="0.1 5.2" opacity="${hi ? 0.98 : 0.55}"/>`;
+        stroke="${hi ? '#f3dba0' : 'rgba(232,205,142,0.7)'}" stroke-width="${hi ? 2.2 : 1.7}" stroke-linecap="round" stroke-dasharray="0.1 5.2" stroke-opacity="${hi ? 0.98 : 0.55}"/>`;
     }).join('');
     const seaLines = SEA_ROUTES.map(([a, b]) => {
       const pa = CITIES[a];
@@ -1196,7 +1383,7 @@ export class StrategyMap {
       const mx = (pa.x + pb.x) / 2;
       const my = (pa.y + pb.y) / 2 + 16;
       return `<path d="M${pa.x.toFixed(1)},${pa.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}"
-        fill="none" stroke="${hi ? '#6fd0e2' : 'rgba(96,180,205,0.62)'}" stroke-width="${hi ? 1.8 : 1.3}" stroke-dasharray="5 5" opacity="${hi ? 0.95 : 0.6}" vector-effect="non-scaling-stroke"/>`;
+        fill="none" stroke="${hi ? '#6fd0e2' : 'rgba(96,180,205,0.62)'}" stroke-width="${hi ? 1.8 : 1.3}" stroke-dasharray="5 5" stroke-opacity="${hi ? 0.95 : 0.6}" vector-effect="non-scaling-stroke"/>`;
     }).join('');
     this.gRoutes.innerHTML = `<g data-role="routes-land">${landLines}</g><g data-role="routes-sea">${seaLines}</g>`;
 

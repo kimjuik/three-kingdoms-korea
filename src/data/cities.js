@@ -121,7 +121,7 @@ export const CITY_DEFS = [
     desc: '백제의 최북단 요새. 예성강 유역에서 고구려·신라와 맞선다.',
   },
   {
-    id: 'garim', name: '가림', hanja: '加林', owner: 'baekje', lon: 126.55, lat: 36.2, port: true, scale: 0.9, spec: 'salt', modern: '충남 서천·보령 일대',
+    id: 'garim', name: '가림', hanja: '加林', owner: 'baekje', lon: 126.6, lat: 36.23, port: true, scale: 0.9, spec: 'salt', modern: '충남 서천·보령 일대',
     base: B(90000, 7000, 66, 68, 320, 280, 420, 66, 700, 9000),
     desc: '서해안의 항구 도시. 소금과 바닷길 무역으로 번화하며 왜의 사신이 드나들었다.',
   },
@@ -143,7 +143,7 @@ export const CITY_DEFS = [
 
   // ───── 신라 ─────
   {
-    id: 'geumseong', name: '금성', hanja: '金城', owner: 'silla', lon: 129.54, lat: 35.79, capital: true, scale: 1.2, port: false, modern: '경북 경주',
+    id: 'geumseong', name: '금성', hanja: '金城', owner: 'silla', lon: 129.22, lat: 35.86, capital: true, scale: 1.2, port: false, modern: '경북 경주',
     base: B(170000, 15000, 74, 78, 420, 380, 600, 80, 1900, 17000),
     desc: '신라의 수도. 첨성대와 황룡사가 있는 왕경.',
   },
@@ -287,18 +287,14 @@ const DISPLAY_NUDGE = {
   saebi: [712, 740],
   ungjin: [734, 701],
   songak: [688, 574],
-  garim: [686, 722],
   mujin: [696, 796],
   geuyeol: [778, 778],
   daeya: [806, 806],
-  // 신라
-  geumseong: [872, 752],
+  // 신라 (가림·금성·하슬라·금관은 밀어 두면 바다에 빠져 실제 자리에 둔다)
   hanju: [722, 606],
   guwon: [781, 661],
   sakju: [760, 580],
-  hasulla: [838, 588],
   bisabeol: [734, 764],
-  geumgwan: [840, 812],
   daegaya: [812, 746],
   usan: [961, 615],
   // 당

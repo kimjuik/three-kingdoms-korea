@@ -3,7 +3,7 @@
 // 자리는 지형과 도시·길만으로 정해지고(정해진 난수) 진행과 무관하게 매번 같다. 아직은 명령을 내릴 수 없는 장식이다.
 import { CITIES, CITY_IDS, MAP_LON_MIN, MAP_LAT_MAX, UNIT_LON, UNIT_LAT, project } from './cities.js';
 import { ROUTES } from './routes.js';
-import { LAND, LAKES, MOUNTAINS, pointInRing } from './geo.js';
+import { LAKES, MOUNTAINS, isLand, pointInRing } from './geo.js';
 import { mulberry32 } from '../core/rng.js';
 
 /** 종류별 그림 이름·지도 위 크기·보이기 시작하는 상세 단계·이름 */
@@ -26,7 +26,7 @@ const latOf = (y) => MAP_LAT_MAX - y / UNIT_LAT;
 export function landAt(x, y) {
   const lon = lonOf(x);
   const lat = latOf(y);
-  return LAND.some((l) => l.rings.some((r) => pointInRing(lon, lat, r)))
+  return isLand(lon, lat)
     && !LAKES.some((l) => pointInRing(lon, lat, l.ring));
 }
 
