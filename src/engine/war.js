@@ -1631,6 +1631,8 @@ export function finishBattle(state, b) {
   to.defense = Math.max(60, Math.round(to.defense - 35 - brokenWalls(b) * 25));
 
   if (win) {
+    // 함락한 성의 창고가 전리품이 된다. 약탈로 잃은 몫을 적어 두었다가 결과 창이 보여 준다
+    const stock = { gold: to.gold, food: to.food, items: [...to.items] };
     // 물러난 부대는 출발 도시로, 남은 부대는 점령 도시의 수비군이 된다
     weightedMerge(from, atkUnits.filter((u) => u.gone));
     const stay = atkUnits.filter((u) => !u.gone && u.troops > 0);
@@ -1660,22 +1662,47 @@ export function finishBattle(state, b) {
       if (o && o.status === 'active') o.city = to.id;
     }
     // 수비군 장수: 도망치거나 포로가 된다
+    const caught = [];
+    const fled = [];
     for (const o of officersInCity(state, to.id).filter((x) => x.status === 'active' && x.faction === defFac)) {
       const rest = citiesOf(state, defFac).filter((c) => c.id !== to.id);
       const isRuler = state.factions[defFac].ruler === o.id;
       const pEsc = clamp(0.18 + o.war / 500 + (hasTrait(state, o, 'scout') ? 0.1 : 0) - (o.injury > 0 ? 0.1 : 0) - (isRuler ? 0.08 : 0), 0.05, 0.5);
       if (rest.length && rndChance(state, pEsc)) {
         o.city = rest.sort((x, y) => distCity(x.id, to.id) - distCity(y.id, to.id))[0].id;
+        fled.push(o.id);
       } else {
         // 포로가 된 동안에도 본래 관등은 남겨 둔다 (석방되면 그 자리로 돌아간다)
         o.status = 'captured';
         o.city = null;
         b.prisoners.push({ id: o.id, by: atkFac, done: false });
+        caught.push(o.id);
       }
     }
     // 전투 중 수비군에게 잡혔던 공격군 장수는 풀려난다
     for (const p of b.prisoners) {
       if (p.by === defFac) { p.done = true; const o = state.officers[p.id]; if (o && o.status === 'captured') { o.status = 'active'; o.city = to.id; } }
+    }
+    // 전리품: 창고의 금·식량(약탈로 10%를 잃고 남은 것), 보물, 옮긴 병기, 포로. 모두 함락한 성에 그대로 남는다.
+    // 전투 화면이 끝난 뒤 결과 창이 이것을 보여 준다
+    b.spoils = {
+      city: to.id, from: defFac, by: atkFac, gold: to.gold, food: to.food, loot,
+      lostGold: stock.gold - Math.round(stock.gold * 0.9),
+      lostFood: stock.food - Math.round(stock.food * 0.9),
+      items: stock.items, gear: { ...salvage }, prisoners: caught, fled,
+    };
+    if (atkFac === state.player) {
+      const goods = [];
+      if (stock.items.length) goods.push(`보물 ${stock.items.length}건`);
+      if (caught.length) goods.push(`포로 ${caught.length}명`);
+      log(state, `${cityLabel(to.id)}의 창고를 확보했다 — 금 ${ko(to.gold)} · 식량 ${ko(to.food)}${goods.length ? ` · ${goods.join(' · ')}` : ''}. 전리품은 ${cityLabel(to.id)}에 보관된다.`, 'good', state.player);
+    }
+    // 지키던 쪽 사람에게는 무엇을 잃었는지 알린다 (처우가 끝난 포로의 행방은 결과 창이 적는다)
+    if (defFac === state.player) {
+      const goods = [];
+      if (stock.items.length) goods.push(`보물 ${stock.items.length}건`);
+      if (caught.length) goods.push(`붙잡힌 장수 ${caught.length}명`);
+      log(state, `${cityLabel(to.id)}의 창고를 빼앗겼다 — 금 ${ko(to.gold)} · 식량 ${ko(to.food)}${goods.length ? ` · ${goods.join(' · ')}` : ''}이 ${FACTIONS[atkFac].name}의 손에 들어갔다.`, 'bad', state.player);
     }
     tally();
     if (atkFac === state.player) state.stats.citiesTaken++;
