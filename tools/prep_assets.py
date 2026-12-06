@@ -272,7 +272,7 @@ def main() -> None:
             print("portrait:", dst, os.path.getsize(dst))
     emit("portrait:", group_portrait)
 
-    # Tactical unit miniatures (crisp black void -> alpha)
+    # Tactical unit miniatures (crisp black void -> alpha). The naval ship is made the same way by tools/prep_ship.py
     def group_unit() -> None:
         for name in ["infantry", "spear", "archer", "cavalry", "gaema", "saulabi", "hwarang", "hyeongab", "musha2"]:
             src = os.path.join(assets_dir, "units", f"{name}.jpg")
