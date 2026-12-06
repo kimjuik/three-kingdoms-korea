@@ -23,11 +23,17 @@ import { seasonNotes } from '../engine/season.js';
 import { currentObjective, objectiveList } from '../engine/objectives.js';
 import { openPolicyModal } from './policyModal.js';
 import { showResultPopups, clearResultPopups } from './popups.js';
+import { showOrderCard } from './orderCard.js';
+import { turnFx, applySeasonWash } from './turnFx.js';
+import { snapshotCities, cityDeltas } from './deltas.js';
+import { renderCourtTab } from './court.js';
+import { briefingOf } from '../engine/briefing.js';
 import { spyOriginFor, SPY_COST } from '../engine/intel.js';
 import { BattleView } from './battle.js';
 import {
   openOfficerModal, openTurnReportModal, openDecisionModal, openPrisonersModal,
   openSaveModal, openHelpModal, openEndingModal, openDuelModal, openChoiceModal, openObjectivesModal, openGrowthModal,
+  openSpoilsModal, openCityLostModal, openMonthReportModal,
 } from './modals.js';
 
 const appRoot = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -48,6 +54,13 @@ const ui = {
   drawerOpen: false, // 모바일 하단 시트
   map: null,
   battleView: null,
+  // 턴 종료 연출: 종료 직전의 성 숫자와 카메라 자리를 적어 두었다가 새 달에 비교한다 (ui/turnFx.js, ui/deltas.js)
+  turnBusy: false, // 연출이 진행되는 동안 턴 종료를 다시 누르지 못한다
+  cityBefore: null,
+  lastTurn: null,
+  camBefore: null,
+  cityDelta: null, // 지난달 사이 움직인 성의 숫자
+  monthReport: null, // 지난달 결산 (결과 팝업은 지나가지만 이것은 남는다)
 };
 
 function toast(msg, tone = 'neutral') {
@@ -221,6 +234,11 @@ function enterMainGame(state, opts = {}) {
   ui.fieldMode = null;
   ui.sideTab = 'city';
   ui.drawerOpen = false;
+  turnFx.cancel();
+  ui.turnBusy = false;
+  ui.cityDelta = null;
+  ui.monthReport = null;
+  ui.camBefore = null;
   mountMainShell();
   clearResultPopups();
   ui.map.centerOn(ui.selectedCity, ui.map.homeZoom());
@@ -237,6 +255,7 @@ function mountMainShell() {
         <span class="date-pill" data-hud-date></span>
         <button type="button" class="policy-chip" data-nav-policy title="계절마다 두 가지까지 세우는 국책"></button>
         <button type="button" class="policy-chip objective-chip" data-nav-objective title="시나리오의 세 대업"></button>
+        <button type="button" class="policy-chip report-chip" data-nav-report title="지난달 결산 — 명령 결과와 성의 변화" hidden></button>
         <span class="player-pill" data-hud-player></span>
         <span class="summary-stats" data-hud-stats></span>
       </div>
@@ -263,6 +282,7 @@ function mountMainShell() {
           <button type="button" data-tab="officers">장수</button>
           <button type="button" data-tab="factions">세력</button>
           <button type="button" data-tab="log">기록</button>
+          <button type="button" data-tab="court">조정</button>
         </nav>
         <div class="side-body" data-side-body></div>
       </aside>
@@ -335,7 +355,8 @@ function mountMainShell() {
     ui.screen = 'title';
     renderTitle();
   }));
-  appRoot.querySelectorAll('[data-end-turn]').forEach((el) => el.addEventListener('click', handleEndTurn));
+  appRoot.querySelectorAll('[data-end-turn]').forEach((el) => el.addEventListener('click', () => handleEndTurn()));
+  appRoot.querySelectorAll('[data-nav-report]').forEach((el) => el.addEventListener('click', openReport));
   appRoot.querySelectorAll('[data-nav-policy]').forEach((el) => el.addEventListener('click', () => openPolicy()));
   appRoot.querySelectorAll('[data-nav-objective]').forEach((el) => el.addEventListener('click', () => {
     if (ui.state && ui.screen === 'main') openObjectivesModal(modalRoot, ui.state, closeModal);
@@ -659,8 +680,38 @@ function syncMainView() {
   `;
 
   ui.map?.render(s, ui.selectedCity, { selectedArmyId: ui.selectedArmyId, fieldMode: ui.fieldMode });
+  // 계절과 날씨의 빛을 지도 위에 얇게 얹는다 (ui/turnFx.js)
+  applySeasonWash(appRoot.querySelector('[data-map-host]'), s);
+  updateReportChip();
   renderMapOverlay();
   syncSidePanel();
+}
+
+/** 상단의 "결산" 표시: 지난달 결산이 있을 때만 보인다 */
+function updateReportChip() {
+  const chip = /** @type {HTMLElement} */ (appRoot.querySelector('[data-nav-report]'));
+  if (!chip) return;
+  const rep = ui.monthReport;
+  chip.hidden = !rep;
+  if (rep) chip.innerHTML = `<span>결산</span><span class="pc-names">${rep.month}월 · ${rep.results.length}건</span>`;
+}
+
+/** 지난달 결산: 내 명령의 결과와 성의 변화를 다시 본다 */
+function openReport() {
+  if (!ui.monthReport || !ui.state || ui.screen !== 'main') return;
+  openMonthReportModal(modalRoot, ui.state, ui.monthReport, {
+    onClose: closeModal,
+    onJump(cid) {
+      closeModal();
+      ui.selectedArmyId = null;
+      ui.fieldMode = null;
+      ui.selectedCity = cid;
+      ui.sideTab = 'city';
+      ui.drawerOpen = true;
+      ui.map?.centerOn(cid, ui.map.homeZoom());
+      syncMainView();
+    },
+  });
 }
 
 function syncSidePanel() {
@@ -677,13 +728,15 @@ function syncSidePanel() {
     el.classList.toggle('active', ui.drawerOpen && el.getAttribute('data-mob-tab') === ui.sideTab);
   });
 
-  const tabTitles = { city: '도시 명령', officers: '장수 목록', factions: '세력 · 외교', log: '역사 기록' };
+  const tabTitles = { city: '도시 명령', officers: '장수 목록', factions: '세력 · 외교', log: '역사 기록', court: '조정' };
   drawerTitle.textContent = tabTitles[ui.sideTab] || '정보';
 
-  if (ui.sideTab === 'city') body.innerHTML = renderCityTab(ui.state, ui.selectedCity, ui.cmdCat);
+  // 지난달 변화는 내 성에만 적는다 (남의 성의 숫자는 본래 알 수 없다)
+  if (ui.sideTab === 'city') body.innerHTML = renderCityTab(ui.state, ui.selectedCity, ui.cmdCat, ui.state.cities[ui.selectedCity]?.owner === ui.state.player ? ui.cityDelta?.[ui.selectedCity] || null : null);
   else if (ui.sideTab === 'officers') body.innerHTML = renderOfficersTab(ui.state, ui.officerFilter, ui.officerSort);
   else if (ui.sideTab === 'factions') body.innerHTML = renderFactionsTab(ui.state);
   else if (ui.sideTab === 'log') body.innerHTML = renderLogTab(ui.state);
+  else if (ui.sideTab === 'court') body.innerHTML = renderCourtTab(ui.state);
 
   body.querySelectorAll('[data-cmd-cat]').forEach((el) => el.addEventListener('click', () => {
     ui.cmdCat = el.getAttribute('data-cmd-cat');
@@ -710,9 +763,9 @@ function syncSidePanel() {
         syncMainView();
         return;
       }
-      // 한 달 짜리 명령은 접수만 되었다. 효과와 결과는 턴 종료에 온다
+      // 한 달 짜리 명령은 접수만 되었다. 장수가 명을 받들이는 카드를 띄운다. 효과와 결과는 턴 종료에 온다
       if (res.data?.ordered) {
-        toast(res.msgs[0], 'neutral');
+        showOrderCard(ui.state, res.data.orderId, appRoot.querySelector('[data-map-host]'));
         syncMainView();
         return;
       }
@@ -790,17 +843,27 @@ function syncSidePanel() {
 }
 
 // ───────────────────────── 턴 진행 / 이벤트 연결 ─────────────────────────
-function handleEndTurn() {
+async function handleEndTurn() {
   const s = ui.state;
-  if (!s) return;
+  if (!s || ui.turnBusy) return;
   ui.fieldMode = null;
   if (s.pending.stage === 'idle') {
+    // 한 달이 흐르는 동안 판은 한순간에 바뀐다. 먹이 번지는 막으로 가리고, 새 달의 월력 카드로 연다 (ui/turnFx.js)
+    ui.turnBusy = true;
+    ui.cityBefore = snapshotCities(s);
+    ui.lastTurn = { year: s.turn.year, month: s.turn.month };
+    ui.camBefore = ui.map?.getCamera() || null;
+    await turnFx.beginInk();
     const res = endTurn(s);
     if (!res.ok) {
+      turnFx.cancel();
+      ui.turnBusy = false;
       toast(res.reason, 'bad');
       checkPendingHooks();
       return;
     }
+    advanceTurnPipeline();
+    return;
   }
   advanceTurnPipeline();
 }
@@ -815,6 +878,7 @@ function advanceTurnPipeline() {
       return;
     }
     if (r.type === 'decision') {
+      turnFx.endInk();
       syncMainView();
       checkPendingHooks();
       return;
@@ -825,32 +889,48 @@ function advanceTurnPipeline() {
       syncMainView();
       const news = takeNews(s);
       const report = s.pending.report || [];
-      // 천하 소식 창을 먼저 보여 주고, 닫으면 지난달 명령 결과가 작은 팝업으로 차례로 뜬다
+      // 새 달이 열리는 차례 (ui/turnFx.js): 월력 카드 → 지난달 내 명령의 결과(성마다 카메라가 옮겨 가며)
+      // → 세상의 움직임 → 천하 소식 → 국책·기다리는 결정(성장·선택형 사건)
+      const last = ui.lastTurn || { year: s.turn.month === 1 ? s.turn.year - 1 : s.turn.year, month: s.turn.month === 1 ? 12 : s.turn.month - 1 };
       const showReport = () => {
         if (ui.screen !== 'main') return;
-        if (news.length || report.length) {
-          openTurnReportModal(modalRoot, s, report, news, () => {
-            closeModal();
-            // 새 계절이면 먼저 국책을 고르고, 창이 닫히면 지난달 명령 결과가 뜬다.
-            // 기다리는 결정(성장·선택형 사건)이 있으면 결과 팝업을 먼저 다 보여 주고 그 뒤에 결정 창을 연다 (창이 열리면 팝업이 가려 보이지 않는다)
-            if (hooksPending(s) || !maybeOpenPolicy(() => { playOrderResults(); checkPendingHooks(); })) {
-              const decide = () => checkPendingHooks();
-              if (!playOrderResults(decide)) decide();
-            }
+        const results = takeResults(s);
+        ui.cityDelta = cityDeltas(ui.cityBefore, s);
+        // 결과 장은 지나가지만 결산은 남는다 (상단의 "결산")
+        ui.monthReport = { year: last.year, month: last.month, results, report, deltas: ui.cityDelta };
+        const finish = () => {
+          ui.turnBusy = false;
+          updateReportChip();
+          syncSidePanel();
+          checkPendingHooks();
+        };
+        // 모사가 이달의 가장 급한 일 한 가지를 월력 카드에서 아뢴다 (engine/briefing.js)
+        const br = briefingOf(s);
+        const adviser = br.adviser ? getOfficer(s, br.adviser) : null;
+        turnFx.monthCard(s, adviser && br.lines.length ? { officer: adviser, text: br.lines[0].text } : null)
+          .then((ok) => (ok && ui.screen === 'main' ? turnFx.orderReports(s, ui, results, ui.cityDelta) : false))
+          .then((ok) => (ok && ui.screen === 'main' ? turnFx.worldFx(ui, report) : false))
+          .then((ok) => {
+            if (!ok || ui.screen !== 'main') return;
+            if (news.length || report.length) {
+              openTurnReportModal(modalRoot, s, report, news, () => { closeModal(); finish(); }, {
+                // 소식의 "보기": 창을 닫고 그 성으로 카메라를 옮긴다
+                onGoto(cid) {
+                  closeModal();
+                  ui.selectedArmyId = null;
+                  ui.fieldMode = null;
+                  ui.selectedCity = cid;
+                  ui.sideTab = 'city';
+                  ui.camBefore = null;
+                  ui.map?.centerOn(cid, ui.map.homeZoom());
+                  syncMainView();
+                  finish();
+                },
+              });
+            } else finish();
           });
-        } else {
-          if (!playOrderResults(() => checkPendingHooks())) {
-            toast(`${s.turn.year}년 ${s.turn.month}월이 되었습니다.`);
-            checkPendingHooks();
-          }
-        }
       };
-      if (s.ending) {
-        // 단계별 승리: 대업을 이어가기로 하면 그달의 전과와 명령 결과를 이어서 보여 준다
-        openEndingModal(modalRoot, s, backToTitle, () => { continueAfterVictory(); showReport(); });
-        return;
-      }
-      playFieldReportFx(report, showReport);
+      showReport();
       return;
     }
   }
@@ -869,48 +949,34 @@ function playOrderResults(onDone) {
   return true;
 }
 
-/**
- * 컴퓨터 야전 부대가 이번 달에 벌인 교전·공성을 지도 위 연출로 되돌려 보여준다.
- * 내 영토와 관련된 첫 사건으로 시선을 옮긴 뒤, 사건들을 차례로 터뜨리고 끝나면 리포트를 연다.
- */
-function playFieldReportFx(report, done) {
-  const s = ui.state;
-  const evs = (report || []).filter((e) => e.type === 'field' && e.targetNode && MAP_GRAPH.nodes[e.targetNode]).slice(0, 10);
-  if (!evs.length || !ui.map) {
-    done();
-    return;
-  }
-  const involvesMe = (e) => e.attacker === s.player || e.defender === s.player;
-  const focus = evs.find(involvesMe) || evs[0];
-  ui.map.centerOnNode(focus.targetNode, Math.max(ui.map.cam.zoom, 1.15));
-  evs.forEach((e, i) => {
-    setTimeout(() => {
-      if (ui.screen !== 'main' || !ui.map) return;
-      const mine = involvesMe(e);
-      const color = e.captured ? '#f3dba0' : e.kind === 'siege' ? '#ff8a5c' : '#ff6b5e';
-      const label = e.captured ? '함락!' : `-${fmtMan(e.garrisonDmg || e.dmg || 0)}`;
-      ui.map.flashFx(e.targetNode, label, color);
-      ui.map.flashFx(e.node, mine && e.defender === s.player ? '피격!' : e.armyName.slice(0, 4), mine ? '#f3dba0' : '#b9af9a');
-    }, 420 * i);
-  });
-  setTimeout(done, 420 * evs.length + 650);
-}
-
 function enterBattle(battle) {
   ui.screen = 'battle';
   ui.map?.destroy();
   ui.map = null;
+  // 먹이 번지며 어느 성에서 싸우는지 알려 준다 (ui/turnFx.js)
+  turnFx.battleIntro(ui.state, battle);
   ui.battleView = new BattleView(appRoot, ui.state, battle, {
     onToast: toast,
     onFinished(b) {
       ui.battleView = null;
       ui.screen = 'main';
+      turnFx.cancel();
+      ui.turnBusy = false;
       finishBattle(ui.state, b);
       mountMainShell();
       ui.selectedCity = CITIES[b.to] ? b.to : defaultHomeCity(ui.state);
       ui.map.centerOn(ui.selectedCity, ui.map.homeZoom());
       syncMainView();
-      checkPendingHooks();
+      // 내가 성을 함락했으면 무엇을 얻었는지, 지키던 성을 빼앗겼으면 무엇을 잃었는지 먼저 보여 준다 (포로 처우 등 뒤이을 결정은 그 다음에)
+      const spoils = b.spoils && b.attacker === ui.state.player ? b.spoils : null;
+      const lost = !spoils && b.spoils && b.defender === ui.state.player ? b.spoils : null;
+      const after = {
+        onClose: () => { closeModal(); checkPendingHooks(); },
+        onViewCity: (cid) => { ui.selectedCity = cid; ui.sideTab = 'city'; ui.map?.centerOn(cid, ui.map.homeZoom()); syncMainView(); },
+      };
+      if (spoils) openSpoilsModal(modalRoot, ui.state, spoils, after);
+      else if (lost) openCityLostModal(modalRoot, ui.state, lost, after);
+      else checkPendingHooks();
     },
   });
 }

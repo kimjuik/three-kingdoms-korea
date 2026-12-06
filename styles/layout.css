@@ -463,6 +463,23 @@
   align-items: center;
   justify-content: center;
 }
+.ml-orders {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  margin-left: 2px;
+  border-radius: 8px;
+  background: var(--gold);
+  color: #231a06;
+  font-family: var(--font-serif);
+  font-size: 10px;
+  font-weight: 900;
+  font-style: normal;
+  letter-spacing: -0.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .map-label.mine .ml-plate { border-color: rgba(243, 219, 160, 0.66); }
 /* 멀리서는 다른 세력 도시의 이름표에서 병력 수치를 빼 겹침을 줄인다 */
 [data-lod="0"] .ml-troops, [data-lod="1"] .map-label:not(.mine):not(.sel) .ml-troops { display: none; }
@@ -1592,3 +1609,341 @@
   background: radial-gradient(ellipse at 50% 72%, rgba(212, 175, 100, 0.16), rgba(10, 13, 19, 0.4) 72%);
 }
 .cm-unit-art img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.65)); }
+
+/* ── 전리품 (성 함락 결과) ── */
+.spoils-box { max-width: 460px; }
+.spoils-turn {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  font-size: 13px; color: var(--ink-soft); margin-bottom: 10px;
+}
+.spoils-turn b { color: var(--ink); font-size: 14px; }
+.spoils-turn .muted { margin-left: auto; font-size: 12px; }
+.spoils-arrow { color: var(--gold); font-weight: 700; margin: 0 2px; }
+.spoils-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.spoil {
+  display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 2px 10px;
+  padding: 9px 12px; border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(212, 175, 100, 0.1), rgba(212, 175, 100, 0.04));
+  border: 1px solid rgba(212, 175, 100, 0.34);
+  animation: spoil-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.spoil:nth-child(2) { animation-delay: 0.08s; }
+.spoil:nth-child(3) { animation-delay: 0.16s; }
+.spoil:nth-child(4) { animation-delay: 0.24s; }
+.spoil:nth-child(5) { animation-delay: 0.32s; }
+@keyframes spoil-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.spoil-k { font-family: var(--font-serif); font-size: 12.5px; color: var(--gold); font-weight: 700; }
+.spoil-v { font-family: var(--font-serif); font-size: 20px; color: var(--gold-light); letter-spacing: 0.3px; }
+.spoil-s { grid-column: 1 / -1; font-size: 11.5px; color: var(--ink-mute); line-height: 1.45; }
+.spoils-note {
+  margin: 12px 0 0; padding: 8px 11px; font-size: 12px; line-height: 1.55; color: var(--ink-soft);
+  border-left: 2px solid var(--gold-deep); background: rgba(212, 175, 100, 0.05); border-radius: 0 var(--radius) var(--radius) 0;
+}
+.spoils-note b { color: var(--gold-light); }
+/* 성을 잃음: 같은 창이지만 붉은빛 (전리품의 반대편) */
+.spoils-box.lost .spoil {
+  background: linear-gradient(180deg, rgba(227, 101, 91, 0.12), rgba(227, 101, 91, 0.04));
+  border-color: rgba(227, 101, 91, 0.4);
+}
+.spoils-box.lost .spoil-k { color: #ff9a8d; }
+.spoils-box.lost .spoil-v { color: #ffaba3; }
+.spoils-box.lost .spoils-arrow { color: var(--bad); }
+.spoils-box.lost .spoils-note { border-left-color: var(--bad); background: rgba(227, 101, 91, 0.06); }
+.spoils-box.lost .spoils-note b { color: #ff9a8d; }
+
+/* ── 명령 접수 카드 (지도 아래 가운데) ── */
+.order-root {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  width: min(400px, calc(100% - 24px));
+}
+.order-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 40px 8px 10px;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(24, 29, 41, 0.96), rgba(16, 19, 27, 0.96));
+  border: 1px solid rgba(212, 175, 100, 0.5);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  animation: order-card-in 0.42s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+.order-card.eager { border-color: rgba(243, 219, 160, 0.9); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55), 0 0 18px rgba(212, 175, 100, 0.22); }
+.order-card.reluctant { border-color: rgba(142, 133, 117, 0.45); }
+.order-card.reluctant .order-card-line { color: var(--ink-mute); font-style: italic; }
+.order-card.out { opacity: 0; transform: translateY(8px); }
+@keyframes order-card-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.order-card-main { flex: 1; min-width: 0; }
+.order-card-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; }
+.order-card-head b { font-family: var(--font-serif); font-size: 14px; color: var(--gold-light); }
+.order-card-head .muted { font-size: 11.5px; }
+.order-card-line {
+  margin: 2px 0 0;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.order-card.eager .order-card-line { color: var(--gold-light); }
+.order-stamp {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  border-radius: 4px;
+  background: var(--seal);
+  color: #fff4ea;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 26px;
+  text-align: center;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset, 0 2px 6px rgba(0, 0, 0, 0.5);
+  animation: stamp-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) 0.12s both;
+}
+.order-card.reluctant .order-stamp { filter: saturate(0.5) brightness(0.85); }
+@keyframes stamp-in {
+  from { opacity: 0; transform: scale(2.4) rotate(-22deg); }
+  60% { opacity: 1; transform: scale(0.92) rotate(-8deg); }
+  to { opacity: 1; transform: scale(1) rotate(-8deg); }
+}
+@media (max-width: 959px) {
+  .order-root { bottom: 10px; width: min(360px, calc(100% - 20px)); }
+}
+
+/* ── 턴 종료 연출: 먹이 번지며 화면을 가린다 (ui/turnFx.js) ── */
+.turn-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 1450;
+  overflow: hidden;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.turn-fx[hidden] { display: none; }
+.turn-fx-ink {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  background: radial-gradient(circle at 50% 50%, rgba(8, 10, 15, 0.94) 0%, rgba(8, 10, 15, 0.9) 40%, rgba(9, 12, 18, 0.6) 58%, rgba(10, 13, 19, 0) 71%);
+  opacity: 0;
+  transform: scale(0.1);
+  transition: opacity 0.26s ease-out, transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  pointer-events: none;
+}
+.turn-fx.on .turn-fx-ink { opacity: 1; transform: scale(1); }
+
+/* 월력 카드: 새 달이 열린다 */
+.month-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 26px 46px 22px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition: opacity 0.5s ease, transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.turn-fx.card .month-card { opacity: 1; transform: none; }
+.month-eyebrow { font-size: 12px; letter-spacing: 0.5em; margin-left: 0.5em; color: var(--gold); }
+.month-date {
+  font-family: var(--font-serif);
+  font-size: 54px;
+  font-weight: 900;
+  line-height: 1.12;
+  color: var(--ink);
+  text-shadow: 0 0 36px rgba(212, 175, 100, 0.3);
+}
+.month-date b { color: var(--gold-light); font-size: 74px; }
+.month-season { font-family: var(--font-serif); font-size: 22px; letter-spacing: 0.14em; color: var(--gold-light); }
+.month-season .sn {
+  display: inline-block; margin-left: 8px; padding: 0 9px; border-radius: 999px;
+  font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; letter-spacing: 0;
+  color: var(--warn); border: 1px solid rgba(230, 169, 69, 0.5); vertical-align: 4px;
+}
+.month-season .sn.good { color: var(--good); border-color: rgba(82, 196, 140, 0.5); }
+.month-note { max-width: 440px; margin: 12px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.month-voice {
+  display: flex; align-items: center; gap: 9px; margin: 12px 0 0; padding: 6px 16px 6px 8px;
+  border-radius: 999px; background: rgba(24, 29, 41, 0.92); border: 1px solid var(--border-strong);
+  font-family: var(--font-serif); font-size: 13.5px; color: var(--ink);
+}
+.month-voice[hidden] { display: none; }
+.month-voice b { color: var(--gold-light); }
+.month-skip { position: absolute; bottom: -36px; left: 50%; transform: translateX(-50%); font-size: 11.5px; color: var(--ink-mute); white-space: nowrap; }
+
+/* 전투 진입: 어느 성에서 싸우는지 */
+.turn-fx-caption {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.3s ease, transform 0.4s ease;
+  pointer-events: none;
+}
+.turn-fx.caption .turn-fx-caption { opacity: 1; transform: none; }
+/* 전투 시작 화면의 단추를 가리지 않도록 위쪽에 띄운다 */
+.turn-fx.caption { place-items: start center; padding-top: 15vh; }
+.cap-eyebrow {
+  font-family: var(--font-serif); font-size: 42px; font-weight: 900; letter-spacing: 0.4em; margin-left: 0.4em;
+  color: #ff6f63; text-shadow: 0 0 26px rgba(201, 63, 52, 0.5);
+}
+.turn-fx-caption b { font-family: var(--font-serif); font-size: 30px; color: var(--ink); }
+.cap-sub { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+
+/* ── 계절·날씨의 빛 (지도 그림 위, 이름표 아래) ── */
+.season-wash { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.sw-tint, .sw-weather { position: absolute; inset: 0; opacity: 0; transition: opacity 2.4s ease; }
+.season-wash[data-season="spring"] .sw-tint { background: linear-gradient(180deg, rgba(255, 196, 208, 0.085), rgba(150, 220, 140, 0.06)); opacity: 1; }
+.season-wash[data-season="summer"] .sw-tint { background: linear-gradient(180deg, rgba(140, 215, 120, 0.05), rgba(90, 190, 150, 0.045)); opacity: 1; }
+.season-wash[data-season="autumn"] .sw-tint { background: linear-gradient(180deg, rgba(240, 170, 70, 0.12), rgba(200, 110, 50, 0.06)); opacity: 1; }
+.season-wash[data-season="winter"] .sw-tint { background: linear-gradient(180deg, rgba(190, 214, 255, 0.17), rgba(140, 170, 220, 0.09)); opacity: 1; }
+.sw-weather::before, .sw-weather::after { content: ''; position: absolute; opacity: 0; }
+.season-wash[data-weather="monsoon"] .sw-weather,
+.season-wash[data-weather="typhoon"] .sw-weather,
+.season-wash[data-weather="harvest"] .sw-weather,
+.season-wash[data-weather="snow"] .sw-weather { opacity: 1; }
+.season-wash[data-weather="monsoon"] .sw-weather { background: rgba(60, 90, 130, 0.1); }
+.season-wash[data-weather="monsoon"] .sw-weather::before {
+  inset: -120px -20% -20%;
+  opacity: 0.55;
+  background: repeating-linear-gradient(104deg, rgba(190, 215, 255, 0) 0 9px, rgba(190, 215, 255, 0.17) 9px 10px, rgba(190, 215, 255, 0) 10px 26px);
+  animation: sw-rain 0.5s linear infinite;
+}
+.season-wash[data-weather="typhoon"] .sw-weather { background: rgba(40, 60, 95, 0.17); }
+.season-wash[data-weather="typhoon"] .sw-weather::before {
+  inset: -80px -20% -20%;
+  opacity: 0.7;
+  background: repeating-linear-gradient(112deg, rgba(200, 225, 255, 0) 0 6px, rgba(200, 225, 255, 0.24) 6px 8px, rgba(200, 225, 255, 0) 8px 18px);
+  animation: sw-rain-fast 0.3s linear infinite;
+}
+.season-wash[data-weather="harvest"] .sw-weather { background: radial-gradient(ellipse at 50% 60%, rgba(255, 214, 120, 0.11), rgba(255, 214, 120, 0) 70%); }
+.season-wash[data-weather="snow"] .sw-weather::after {
+  inset: -80px;
+  opacity: 0.6;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.6) 0 1.4px, rgba(255, 255, 255, 0) 2.8px);
+  background-size: 44px 56px;
+  animation: sw-snow 11s linear infinite;
+}
+/* 비줄기는 무늬의 한 주기만큼만 내려와서 끊김 없이 잇는다 */
+@keyframes sw-rain { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 107px, 0); } }
+@keyframes sw-rain-fast { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 48px, 0); } }
+@keyframes sw-snow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-44px, 56px, 0); } }
+
+/* ── 지난달 변화 (성 패널·결산) ── */
+.delta-strip { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.delta-strip.muted, .delta-strip > .muted { margin-right: 2px; }
+.side-body > .delta-strip { display: flex; margin: 0 0 8px; font-size: 11.5px; }
+.delta-chip {
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px;
+  border: 1px solid rgba(212, 175, 100, 0.3); background: rgba(212, 175, 100, 0.07);
+  font-size: 11.5px; color: var(--ink-soft); animation: delta-in 0.5s ease both;
+}
+.delta-chip b { font-weight: 700; }
+.delta-chip.up b { color: var(--good); }
+.delta-chip.down b { color: var(--bad); }
+@keyframes delta-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+/* ── 지난달 결산 ── */
+.rep-sec {
+  display: flex; align-items: baseline; gap: 6px; margin: 14px 0 7px; padding-bottom: 4px;
+  font-family: var(--font-serif); font-size: 13.5px; font-weight: 700; color: var(--gold-light);
+  border-bottom: 1px solid rgba(212, 175, 100, 0.2);
+}
+.modal-body > .rep-sec:first-child { margin-top: 0; }
+.rep-city { display: grid; gap: 6px; margin-bottom: 12px; }
+.rep-city-head, .rep-delta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rep-deltas { display: grid; gap: 5px; }
+.rep-lines { display: grid; gap: 3px; padding: 7px 10px; font-size: 12.5px; color: var(--ink-soft); }
+.result-pop.static { animation: none; box-shadow: var(--shadow-sm); backdrop-filter: none; }
+.report-chip:not([hidden]) { border-color: rgba(212, 175, 100, 0.5); }
+.report-chip[hidden] { display: none; }
+
+@media (max-width: 959px) {
+  .month-date { font-size: 42px; }
+  .month-date b { font-size: 58px; }
+  .month-note { max-width: 300px; font-size: 12px; }
+  .cap-eyebrow { font-size: 32px; }
+  .turn-fx-caption b { font-size: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sw-weather::before, .sw-weather::after, .order-stamp, .delta-chip { animation: none; }
+}
+
+/* ── 천하 소식: 말하는 이의 얼굴과 한마디 ── */
+.news-line {
+  display: flex; gap: 9px; align-items: flex-start; padding: 6px 0; font-size: 12.5px; line-height: 1.45;
+  border-bottom: 1px dashed rgba(212, 175, 100, 0.18);
+}
+.news-line:last-child { border-bottom: 0; }
+.news-line.mine { color: var(--gold-light); }
+.news-line-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold-deep); margin: 6px 0 0 15px; flex: none; }
+.news-line-main { flex: 1; min-width: 0; }
+.news-quote { margin-top: 2px; font-family: var(--font-serif); font-size: 12.5px; color: var(--gold-light); }
+.news-line.mine .news-quote { color: var(--ink); }
+.news-goto { margin-top: 4px; padding: 0 8px; font-size: 11.5px; }
+
+/* ── 조정 화면 (사이드 패널의 조정 탭) ── */
+.court-briefing { display: grid; gap: 6px; padding: 8px 10px; border-color: rgba(212, 175, 100, 0.45); background: rgba(212, 175, 100, 0.06); }
+.court-briefing-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.court-briefing-head .muted { font-size: 11.5px; }
+.court-briefing-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.court-briefing-lines li { position: relative; padding-left: 13px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
+.court-briefing-lines li::before { content: ''; position: absolute; left: 1px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-mute); }
+.court-briefing-lines li.bad { color: #ffaba3; }
+.court-briefing-lines li.bad::before { background: var(--bad); box-shadow: 0 0 6px rgba(227, 101, 91, 0.6); }
+.court-briefing-lines li.warn { color: #f3cf8a; }
+.court-briefing-lines li.warn::before { background: var(--warn); }
+.court-briefing-lines li.good { color: #8fe6ba; }
+.court-briefing-lines li.good::before { background: var(--good); }
+.court-line-btn { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.court-line-btn:hover { color: var(--ink); }
+.court-sum { margin: 12px 0 6px; font-size: 12px; color: var(--ink-soft); }
+.court-row { display: grid; grid-template-columns: 56px 1fr; gap: 6px; margin-bottom: 6px; }
+.court-rank {
+  display: grid; justify-items: center; align-content: start; gap: 1px; padding: 6px 2px; border-radius: var(--radius);
+  background: rgba(24, 29, 41, 0.8); border: 1px solid var(--border);
+}
+.court-rank-hanja { font-size: 20px; font-weight: 900; color: var(--gold); line-height: 1.15; }
+.court-rank-name { font-size: 10.5px; color: var(--ink-soft); text-align: center; line-height: 1.25; }
+.court-rank-slots { font-size: 10px; color: var(--ink-mute); }
+.court-row.ruler .court-rank { border-color: var(--seal); background: rgba(201, 63, 52, 0.14); }
+.court-row.ruler .court-rank-hanja { color: #ff8f84; }
+.court-seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 5px; min-width: 0; }
+.court-officer {
+  display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px 4px 4px; text-align: left;
+  border-radius: var(--radius); border: 1px solid var(--border); background: rgba(24, 29, 41, 0.86);
+  color: var(--ink); font: inherit; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.court-officer:hover { border-color: var(--border-strong); background: rgba(36, 43, 58, 0.95); transform: translateY(-1px); }
+.court-officer.idle { border-color: rgba(212, 175, 100, 0.42); }
+.court-officer-main { flex: 1; min-width: 0; }
+.court-officer-name { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12.5px; }
+.court-officer-name b { font-family: var(--font-serif); color: var(--gold-light); }
+.court-officer-name .tag { font-size: 10px; padding: 0 5px; }
+.court-officer-sub { font-size: 11px; color: var(--ink-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.court-officer-sub b { font-weight: 600; color: var(--ink-soft); }
+.court-officer-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.court-officer-tags .tag { font-size: 10px; padding: 0 5px; }

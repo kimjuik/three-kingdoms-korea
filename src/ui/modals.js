@@ -10,10 +10,16 @@ import { SCENARIOS } from '../data/scenarios.js';
 import { SPY_COST, INTEL_MONTHS } from '../engine/intel.js';
 import { listSlots, saveToSlot, loadFromSlot, deleteSlot, exportJson, importJson, AUTOSAVE_SLOT } from '../engine/save.js';
 import { BATTLE_DAYS, TRAITS, STAT_KEYS, STAT_NAMES } from '../data/constants.js';
+import { ITEMS } from '../data/items.js';
+import { GEAR } from '../data/gear.js';
 import { resolveGrowth, TRAIT_APTITUDE } from '../engine/growth.js';
 import { esc, fmtNum } from '../core/util.js';
 import { renderPortrait } from './portrait.js';
 import { renderOfficerDetail } from './panels.js';
+import { cardHtml } from './popups.js';
+import { deltaList, lostCity } from './deltas.js';
+import { citiesOf } from '../engine/state.js';
+import { voiceOf, quoteOf } from './voices.js';
 
 function mountModal(modalRoot, html, onClose, allowBgClose = true) {
   modalRoot.innerHTML = `<div class="modal-backdrop" data-bg>${html}</div>`;
@@ -39,7 +45,7 @@ export function openOfficerModal(modalRoot, state, officerId, onClose) {
 }
 
 /** 지난달 전투 보고와 역사 사건 알림 */
-export function openTurnReportModal(modalRoot, state, report, news, onClose) {
+export function openTurnReportModal(modalRoot, state, report, news, onClose, hooks = {}) {
   const newsHtml = (news || []).map((n) => {
     const portraits = (n.officers || []).slice(0, 3).map((id) => {
       const o = getOfficer(state, id);
@@ -56,16 +62,31 @@ export function openTurnReportModal(modalRoot, state, report, news, onClose) {
     </div>`;
   }).join('');
 
+  // 천하 전보: 이긴 나라를 대신해 말하는 이의 얼굴과 한마디를 곁들인다 (ui/voices.js). 내 땅과 관련된 일은 밝게 적는다
   const repHtml = (report || []).length ? `
     <div style="font-size:12px;font-weight:700;margin:8px 0 5px">천하 전보 (${report.length}건)</div>
-    <div class="card" style="font-size:12.5px;max-height:240px;overflow-y:auto">
-      ${(report || []).map((r) => {
-        const fac = r.type === 'field' ? r.attacker : r.type === 'battle' ? r.attacker : null;
-        const f = fac ? FACTIONS[fac] : null;
-        const mine = state.player && ((r.attacker === state.player) || (r.defender === state.player) || r.type === 'march');
-        const strong = r.captured || r.type === 'march';
-        return `<div style="padding:4px 0;border-bottom:1px dashed rgba(212,175,100,0.18);${mine ? 'color:var(--gold-light)' : ''}">
-          ${f ? `<span class="faction-dot" style="background:${f.color};width:8px;height:8px"></span> ` : ''}${strong ? `<b>${esc(r.text)}</b>` : esc(r.text)}
+    <div class="card" style="max-height:320px;overflow-y:auto">
+      ${report.map((r) => {
+        const mine = !!state.player && (r.attacker === state.player || r.defender === state.player || state.cities[r.from]?.owner === state.player || state.cities[r.to]?.owner === state.player);
+        let winner = null;
+        let key = null;
+        if (r.type === 'battle') {
+          winner = r.winner === 'attacker' ? r.attacker : r.defender;
+          key = r.winner === 'attacker' ? (r.captured && r.kind === 'siege' ? 'siege' : null) : 'defense';
+        } else if (r.type === 'field' && r.captured) {
+          winner = r.attacker;
+          key = 'siege';
+        }
+        const who = winner && key ? voiceOf(state, winner) : null;
+        const quote = who ? quoteOf(who, key) : '';
+        const city = r.to && CITIES[r.to] ? CITIES[r.to].def.name : '';
+        return `<div class="news-line${mine ? ' mine' : ''}">
+          ${who ? `<div class="officer-portrait">${renderPortrait(state, who, { size: 38 })}</div>` : '<div class="news-line-dot"></div>'}
+          <div class="news-line-main">
+            <div>${r.captured || r.type === 'march' ? `<b>${esc(r.text)}</b>` : esc(r.text)}</div>
+            ${quote ? `<div class="news-quote">${esc(who.name)} “${esc(quote)}”</div>` : ''}
+            ${city && hooks.onGoto ? `<button type="button" class="btn-sm btn-ghost news-goto" data-goto="${r.to}">${esc(city)} 보기</button>` : ''}
+          </div>
         </div>`;
       }).join('')}
     </div>
@@ -82,6 +103,156 @@ export function openTurnReportModal(modalRoot, state, report, news, onClose) {
     </div>
     <div class="modal-foot"><button type="button" class="btn-primary" data-close>확인</button></div>
   </div>`, onClose);
+  modalRoot.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => hooks.onGoto(b.getAttribute('data-goto'))));
+}
+
+/** 지난달에 움직인 숫자를 좁은 표로 */
+function deltaChips(d) {
+  const list = deltaList(d);
+  return list.length ? `<span class="delta-strip">${list.map(([name, v]) => `<span class="delta-chip ${v > 0 ? 'up' : 'down'}">${esc(name)} <b>${v > 0 ? '+' : '−'}${fmtNum(Math.abs(v))}</b></span>`).join('')}</span>` : '<span class="muted" style="font-size:12px">변화 없음</span>';
+}
+
+/**
+ * 지난달 결산: 내 명령의 결과(성별)와 성의 변화를 한자리에서 다시 본다.
+ * 결과 장은 지나가지만 이 창은 다음 달이 끝날 때까지 상단의 "결산"에 남는다
+ * @param {{ year: number, month: number, results: any[], report: any[], deltas: Record<string, Record<string, number>> }} rep
+ */
+export function openMonthReportModal(modalRoot, state, rep, hooks = {}) {
+  const groups = new Map();
+  for (const r of rep.results || []) {
+    const key = r.cityId || '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const sec = (t, n = 0) => `<div class="rep-sec">${esc(t)}${n ? ` <span class="muted" style="font-weight:400">${n}건</span>` : ''}</div>`;
+  const jump = (cid) => (CITIES[cid] ? `<button type="button" class="btn-sm" data-jump="${cid}">${esc(CITIES[cid].def.name)}</button>` : '<span class="muted">여러 성</span>');
+  const resultHtml = groups.size ? [...groups].map(([cid, list]) => {
+    // 그달 안에 잃은 성이다: 숫자의 변화는 의미가 없으니 성을 잃은 일만 적는다
+    const lost = lostCity(state, cid);
+    return `
+    <div class="rep-city">
+      <div class="rep-city-head">${jump(cid)}${lost ? '<span class="tag bad">성을 잃음</span>' : ''}${!lost && rep.deltas?.[cid] ? deltaChips(rep.deltas[cid]) : ''}</div>
+      ${list.map((r) => {
+        const o = r.officerIds ? getOfficer(state, r.officerIds[0]) : null;
+        return `<div class="result-pop static ${r.tone === 'bad' ? 'bad' : r.tone === 'good' ? 'good' : ''}${r.luck ? ' luck' : ''}">${o ? `<div class="officer-portrait">${renderPortrait(state, o, { size: 40 })}</div>` : ''}<div class="result-pop-main">${cardHtml(state, r)}</div></div>`;
+      }).join('')}
+    </div>`;
+  }).join('') : '<p class="muted" style="margin:2px 0 8px;font-size:12.5px">지난달에 접수한 명령이 없습니다.</p>';
+  const moved = citiesOf(state, state.player).filter((c) => rep.deltas?.[c.id]);
+  const deltaHtml = moved.length
+    ? `<div class="rep-deltas">${moved.map((c) => `<div class="rep-delta-row">${jump(c.id)}${deltaChips(rep.deltas[c.id])}</div>`).join('')}</div>`
+    : '<p class="muted" style="margin:2px 0 8px;font-size:12.5px">움직인 숫자가 없습니다.</p>';
+  const lines = (rep.report || []).map((r) => `<div>${esc(r.text)}</div>`).join('');
+  mountModal(modalRoot, `<div class="modal-box paper-panel wide">
+    <div class="modal-head">
+      <div><span class="modal-eyebrow">지난달 결산</span><h3 class="modal-title">${rep.year}년 ${rep.month}월</h3></div>
+      <button type="button" class="btn-dark btn-sm" data-close>닫기</button>
+    </div>
+    <div class="modal-body">
+      ${sec('명령 결과', (rep.results || []).length)}
+      ${resultHtml}
+      ${sec('성의 변화')}
+      ${deltaHtml}
+      ${lines ? sec('천하 소식') + `<div class="card rep-lines">${lines}</div>` : ''}
+    </div>
+    <div class="modal-foot"><button type="button" class="btn-primary" data-close>닫기</button></div>
+  </div>`, hooks.onClose || (() => {}));
+  modalRoot.querySelectorAll('[data-jump]').forEach((b) => b.addEventListener('click', () => hooks.onJump?.(b.getAttribute('data-jump'))));
+}
+
+/** 전리품·성을 잃음 창의 한 줄: 이름 · 값 · 작은 설명 */
+const spoilRow = (k, v, sub = '') => `<div class="spoil"><span class="spoil-k">${esc(k)}</span><b class="spoil-v">${esc(v)}</b>${sub ? `<span class="spoil-s">${esc(sub)}</span>` : ''}</div>`;
+
+/**
+ * 전리품: 성을 함락했을 때 얻은 것 — 창고의 금·식량(약탈로 10%를 잃고 남은 것), 보물, 병기, 포로.
+ * 전리품은 함락한 성의 창고에 그대로 남는다 (이 게임에서 금·식량은 나라가 아니라 성의 창고에 있다)
+ */
+export function openSpoilsModal(modalRoot, state, spoils, hooks = {}) {
+  const city = CITIES[spoils.city];
+  const close = hooks.onClose || (() => {});
+  if (!city) { close(); return; }
+  const f = FACTIONS[state.player] || FACTIONS.goguryeo;
+  const prev = FACTIONS[spoils.from] || FACTIONS.neutral;
+  const prisoners = (spoils.prisoners || []).map((id) => getOfficer(state, id)).filter(Boolean);
+  const fled = (spoils.fled || []).map((id) => getOfficer(state, id)).filter(Boolean);
+  const items = (spoils.items || []).map((id) => ITEMS[id]?.name || id);
+  const gear = Object.entries(spoils.gear || {}).filter(([, n]) => n > 0).map(([id, n]) => `${GEAR[id]?.name || id} ${n}`);
+  const foodSub = [spoils.lostFood ? `창고의 90% · 전투로 ${fmtNum(spoils.lostFood)} 소실` : '', spoils.loot ? `들판의 곡식 +${fmtNum(spoils.loot)}` : ''].filter(Boolean).join(' · ');
+  const row = spoilRow;
+  mountModal(modalRoot, `<div class="modal-box paper-panel spoils-box">
+    <div class="modal-head">
+      <div><span class="modal-eyebrow">전리품</span><h3 class="modal-title">${esc(city.def.name)} 함락</h3></div>
+      <button type="button" class="btn-dark btn-sm" data-close>닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="spoils-turn"><span class="faction-dot" style="background:${prev.color}"></span>${esc(prev.name)}<span class="spoils-arrow">→</span><span class="faction-dot" style="background:${f.color}"></span><b>${esc(f.name)}</b><span class="muted">성의 주인이 바뀌었습니다</span></div>
+      <div class="spoils-grid">
+        ${row('금', `+${fmtNum(spoils.gold)}`, spoils.lostGold ? `창고의 90% · 전투로 ${fmtNum(spoils.lostGold)} 소실` : '')}
+        ${row('식량', `+${fmtNum(spoils.food)}`, foodSub)}
+        ${items.length ? row('보물', items.join(' · '), '성의 창고에 보관') : ''}
+        ${gear.length ? row('병기', gear.join(' · '), '성의 병기고로 옮김') : ''}
+        ${prisoners.length ? row('포로', `${prisoners.length}명`, prisoners.map((o) => o.name).join(' · ')) : ''}
+      </div>
+      ${fled.length ? `<div class="muted" style="font-size:12px;margin-top:8px">도망친 장수 — ${esc(fled.map((o) => o.name).join(' · '))}</div>` : ''}
+      <p class="spoils-note">전리품은 <b>${esc(city.def.name)}</b>의 창고에 있습니다. 금·식량은 성마다 따로 쌓이니, 다른 성으로 옮기려면 <b>이동</b>으로 함께 보내십시오.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-dark" data-view>${esc(city.def.name)} 보기</button>
+      <button type="button" class="btn-primary" data-close>확인</button>
+    </div>
+  </div>`, close);
+  modalRoot.querySelector('[data-view]')?.addEventListener('click', () => {
+    if (hooks.onViewCity) hooks.onViewCity(spoils.city);
+    close();
+  });
+}
+
+/**
+ * 성을 잃음: 지키던 성이 함락됐을 때 적의 손에 넘어간 것 — 창고의 금·식량, 보물, 붙잡힌 장수의 처우.
+ * 전리품 창의 반대편이다 (같은 기록을 쓴다). 포로의 처우는 이긴 쪽 컴퓨터가 이미 정했다
+ */
+export function openCityLostModal(modalRoot, state, spoils, hooks = {}) {
+  const city = CITIES[spoils.city];
+  const close = hooks.onClose || (() => {});
+  if (!city) { close(); return; }
+  const mine = FACTIONS[spoils.from] || FACTIONS[state.player] || FACTIONS.goguryeo;
+  const foe = FACTIONS[spoils.by] || FACTIONS.neutral;
+  const officers = (list) => (list || []).map((id) => getOfficer(state, id)).filter(Boolean);
+  const names = (os) => os.map((o) => o.name).join(' · ');
+  const caught = officers(spoils.prisoners);
+  const executed = caught.filter((o) => o.status === 'dead');
+  const joined = caught.filter((o) => o.status === 'active' && o.faction === spoils.by);
+  const freed = caught.filter((o) => !executed.includes(o) && !joined.includes(o));
+  const fled = officers(spoils.fled);
+  const items = (spoils.items || []).map((id) => ITEMS[id]?.name || id);
+  const taken = (lost) => (lost ? `전투로 ${fmtNum(lost)} 소실` : '');
+  mountModal(modalRoot, `<div class="modal-box paper-panel spoils-box lost">
+    <div class="modal-head">
+      <div><span class="modal-eyebrow">성을 잃음</span><h3 class="modal-title">${esc(city.def.name)} 함락</h3></div>
+      <button type="button" class="btn-dark btn-sm" data-close>닫기</button>
+    </div>
+    <div class="modal-body">
+      <div class="spoils-turn"><span class="faction-dot" style="background:${mine.color}"></span><b>${esc(mine.name)}</b><span class="spoils-arrow">→</span><span class="faction-dot" style="background:${foe.color}"></span>${esc(foe.name)}<span class="muted">성이 적의 손에 넘어갔습니다</span></div>
+      <div class="spoils-grid">
+        ${spoilRow('금', `−${fmtNum(spoils.gold)}`, [taken(spoils.lostGold), '나머지는 적의 창고로'].filter(Boolean).join(' · '))}
+        ${spoilRow('식량', `−${fmtNum(spoils.food)}`, [taken(spoils.lostFood), '나머지는 적의 창고로'].filter(Boolean).join(' · '))}
+        ${items.length ? spoilRow('보물', items.join(' · '), '성과 함께 적의 손에') : ''}
+        ${executed.length ? spoilRow('처형된 장수', `${executed.length}명`, names(executed)) : ''}
+        ${joined.length ? spoilRow('귀부한 장수', `${joined.length}명`, names(joined)) : ''}
+        ${freed.length ? spoilRow('풀려난 장수', `${freed.length}명`, names(freed)) : ''}
+      </div>
+      ${fled.length ? `<div class="muted" style="font-size:12px;margin-top:8px">도망친 장수 — ${esc(names(fled))}</div>` : ''}
+      <p class="spoils-note">창고의 금·식량과 보물은 <b>${esc(city.def.name)}</b>에 그대로 있지만 이제 <b>${esc(foe.name)}</b>의 것입니다. 성을 되찾으면 남은 창고를 되찾습니다.</p>
+    </div>
+    <div class="modal-foot">
+      <button type="button" class="btn-dark" data-view>${esc(city.def.name)} 보기</button>
+      <button type="button" class="btn-primary" data-close>확인</button>
+    </div>
+  </div>`, close);
+  modalRoot.querySelector('[data-view]')?.addEventListener('click', () => {
+    if (hooks.onViewCity) hooks.onViewCity(spoils.city);
+    close();
+  });
 }
 
 /**
@@ -316,7 +487,7 @@ export function openHelpModal(modalRoot, onClose) {
       </div>
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">2. 한 턴의 흐름과 전술 전투</strong>
-        <p style="margin:4px 0 0">지도에서 아군 도시를 선택해 <b>내정·군사·인사·계략·외교</b> 명령을 내립니다. <b>농업·훈련·징병·수색·등용·계략·밀정·외교·거래</b>는 그 달에 장수가 일하는 것이니 <b>접수만 되고</b>, <b>[턴 종료]</b>를 누르면 비로소 실행되어 결과가 <b>작은 팝업</b>으로 차례로 뜹니다. 가끔 <b>행운</b>이 따라 대성공하기도 합니다(풍년, 병사들이 독기를 품은 훈련 등). 접수한 명령은 턴 종료 전까지 도시 탭의 <b>[거두기]</b>로 돌이킬 수 있습니다. <b>[전쟁]</b>·<b>[이동·수송]</b>·임명·포상·하사는 바로 실행됩니다. <b>[전쟁]</b>으로 부대를 편성하면 <b>별도의 전술 지도</b>(15×13)로 넘어가 전투를 직접 지휘합니다. 모든 지시가 끝나면 <b>[턴 종료]</b>를 누르고, 다른 세력이 움직입니다. 매년 <b>7월</b>에는 농업치에 따라 식량이 수확됩니다.</p>
+        <p style="margin:4px 0 0">지도에서 아군 도시를 선택해 <b>내정·군사·인사·계략·외교</b> 명령을 내립니다. <b>농업·훈련·징병·수색·등용·계략·밀정·외교·거래</b>는 그 달에 장수가 일하는 것이니 <b>접수만 되고</b>, <b>[턴 종료]</b>를 누르면 먹이 번지며 새 달의 <b>월력 카드</b>가 열리고, 비로소 실행되어 그 결과가 성마다 카메라를 옮기며 <b>작은 팝업</b>으로 뜹니다. 가끔 <b>행운</b>이 따라 대성공하기도 합니다(풍년, 병사들이 독기를 품은 훈련 등). 접수한 명령은 턴 종료 전까지 도시 탭의 <b>[거두기]</b>로 돌이킬 수 있습니다. <b>[전쟁]</b>·<b>[이동·수송]</b>·임명·포상·하사는 바로 실행됩니다. <b>[전쟁]</b>으로 부대를 편성하면 <b>별도의 전술 지도</b>(15×13)로 넘어가 전투를 직접 지휘합니다. 모든 지시가 끝나면 <b>[턴 종료]</b>를 누르고, 다른 세력이 움직입니다. 매년 <b>7월</b>에는 농업치에 따라 식량이 수확됩니다.</p>
         <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">
           · <b>목표</b>: 공격측은 성문·성벽을 부수고 성 안의 <b>本陣</b>을 점령하면 이깁니다. <b>${BATTLE_DAYS}일</b> 안에 못 넣으면 물러나고, 수비측은 본진을 지켜 내면 이깁니다.<br/>
           · <b>순서</b>: 한 번에 한 부대씩 양쪽이 번갈아 움직입니다. 부대를 누르고 <b>이동·공격·공성·일기토·전법</b>(돌격·일제사격·급습·계략·치료)을 고른 뒤 칸을 누릅니다.<br/>
@@ -338,7 +509,7 @@ export function openHelpModal(modalRoot, onClose) {
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">4. 관등·복식·신라 골품제 (7세기 고증)</strong>
         <p style="margin:4px 0 0">각 나라는 고유의 관등과 공복(고구려 백라관·자라관·조우관, 백제 16품·은화관, 신라 17관등·금관·골품제, 당 원령포·복두, 왜 관위 12계)을 따릅니다. <b>[임명]</b>으로 관등을 올리면 지휘 병력 한도와 충성이 오르며 초상화 복식도 바뀝니다. 관등별 공복은 <b>[임명]</b> 창에서 고른 관등의 견본으로 볼 수 있습니다.</p>
-        <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">나라마다 <b>가문</b>이 있고(세력 탭 <b>가문 · 파벌</b>) 저마다 관등·태수 자리로 잰 <b>영향력</b>과 <b>신뢰</b>가 있습니다. 자리를 덜 차지한 가문의 신뢰는 달이 갈수록 떨어지고, 관등을 내리면 그 가문의 신뢰가 오르지만 높은 자리일수록 다른 가문이 시기합니다. 신뢰가 35 아래로 떨어진 가문의 장수는 일이 더디고 떠나기 쉽습니다. 신라는 국책 <b>골품 완화</b>(한 단계 아래 골품까지 임명 · 낮은 가문의 신뢰 상승, 높은 가문의 신뢰 하락)와 <b>골품 엄수</b>(그 반대)로 골품질서를 다룰 수 있습니다.</p>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">나라마다 <b>가문</b>이 있고(세력 탭 <b>가문 · 파벌</b>) 저마다 관등·태수 자리로 잰 <b>영향력</b>과 <b>신뢰</b>가 있습니다. 자리를 덜 차지한 가문의 신뢰는 달이 갈수록 떨어지고, 관등을 올리면 한 단계에 <b>충성 10</b>과 그 가문의 신뢰 3이 오르며 네 번째 위 자리에 오르면 그 밖의 가문이 시기합니다(내리면 그만큼 돌아갑니다). 앉아 있던 태수를 다른 가문이 대신하면 새 태수의 가문은 신뢰가 오르고 자리를 내준 가문은 내려갑니다. 신뢰가 35 아래로 떨어진 가문의 장수는 일이 더디고 떠나기 쉽습니다. 신라는 국책 <b>골품 완화</b>(한 단계 아래 골품까지 임명 · 낮은 가문의 신뢰 상승, 높은 가문의 신뢰 하락)와 <b>골품 엄수</b>(그 반대)로 골품질서를 다룰 수 있습니다.</p>
       </div>
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">5. 국가별 특수 병과</strong>
@@ -356,7 +527,18 @@ export function openHelpModal(modalRoot, onClose) {
         <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">실존 인물 사이에는 인연이 있습니다 — 김춘추·김유신의 <b>사돈</b>, 알천이 김춘추에게 왕위를 양보한 <b>은인</b>, 연개소문과 양만춘의 <b>원수</b>, 계백과 흑치상지의 <b>라이벌</b>. 맺은 인연은 같은 성에서 함께 일하면 성과 +10%, 전장에서 곁에 있으면 공격 +10%이고, 인연이 끊기면 남은 이의 충성이 크게 떨어집니다. 틀어진 인연은 같은 성에 두면 일이 더디고 충성이 떨어집니다. 장수 열전의 <b>인물 관계</b>와 명령 창의 <b>인연 +10%</b> 표시로 봅니다.</p>
       </div>
       <div class="card">
-        <strong class="serif">7. 조작 (PC / 모바일)</strong>
+        <strong class="serif">7. 턴이 넘어가는 방법과 알림</strong>
+        <p style="margin:4px 0 0;font-size:12px;color:var(--ink-soft);line-height:1.65">
+          · <b>명령을 내리면</b>: 장수가 초상화와 함께 명을 받들이는 말을 합니다. 말투에 사정이 드러납니다 — 가문이 불만이거나 같은 성에 원수가 있으면 마불금, 가문의 신뢰가 높거나 벗이 곁에 있거나 그 일에 재능이 있으면 나섭니다. 접수된 명령은 지도 성 이름표의 <b>命</b> 표시와 도시 탭의 <b>이번 달 명령</b>에 남습니다.<br/>
+          · <b>턴 종료</b>: 먹이 번지며 새 달의 <b>월력 카드</b>(해·달·계절·그달의 사정)가 열리고 모사가 이달의 가장 급한 일 한 가지를 아뢰니다. 이어서 지난달 내 명령의 결과가 성마다 카메라를 옮기며 뜨고, 세상의 움직임(교전·함락·출진)이 지도 위에 지나간 뒤 <b>천하 소식</b> 창이 열립니다. 아무 곳이나 누르면 월력 카드를 건너뜁니다. 지도는 계절과 날씨(장마·태풍·수확·눈)의 빛을 입습니다.<br/>
+          · <b>지난달 변화·결산</b>: 턴이 지나면 도시 탭에 지난달 숫자의 변화가 남고, 상단의 <b>[결산]</b>에서 지난달 명령 결과와 성의 변화, 천하 소식을 다시 봅니다.<br/>
+          · <b>조정</b>: 사이드 패널의 <b>조정</b> 탭에서 내 장수가 관등 순으로 도열합니다. 누가 어느 자리에 있고 무엇을 하는지 한눈에 보이고, 모사가 이달의 요점을 아뢴 뒤(위협·식량·보급·국경·놀고 있는 장수·충성·대업·계절) 글을 누르면 그 성으로 갑니다.<br/>
+          · <b>전리품</b>: 성을 함락하면 <b>전리품</b> 창에 얻은 것이 적힙니다 — 창고의 금·식량(약탈로 10%를 잃은 나머지), 보물, 병기, 포로. 금·식량은 성마다 따로 쌓이니 함락한 성의 창고에 있고, <b>[이동·수송]</b>으로 옮깁니다. 지키던 성을 빼앗기면 <b>성을 잃음</b> 창에 넘어간 창고와 붙잡힌 장수의 처우가 적힙니다.<br/>
+          · <b>천하 소식</b>: 이긴 나라를 대신해 임금(고구려는 연개소문)이 얼굴을 내고 한마디를 합니다. <b>[○○ 보기]</b>를 누르면 그 성으로 카메라가 갑니다.
+        </p>
+      </div>
+      <div class="card" style="margin-bottom:8px">
+        <strong class="serif">8. 조작 (PC / 모바일)</strong>
         <p style="margin:4px 0 0"><b>전략 지도</b> — PC는 마우스 드래그로 지도를 옮기고 휠(또는 왼쪽 아래 <b>＋ · − · 全</b>)으로 확대·축소하며, 도시를 눌러 명령을 내립니다. 많이 확대하면 성채·산·숲이 더 자세히 그려지고 선택한 도시의 자세한 정보가 뜹니다. 처음 화면은 내 성과 이웃 성 주변만 보이는 가까운 뷰라, 먼 땅은 오른쪽 아래의 작은 전도를 눌러 찾아가거나 <b>全</b>으로 지도 전체를 펼칩니다. 성과 성 사이의 농촌·전답·장터·어촌·사찰 같은 작은 마을은 나라의 풍경이다. 모바일은 한 손가락으로 지도를 움직이고 두 손가락으로 확대·축소하며, 두 번 탭으로 확대합니다. 아래 탭 바로 도시·장수·세력·턴 종료를 조작합니다.</p>
         <p style="margin:6px 0 0"><b>전술 지도</b> — 휠·핀치·두 번 탭으로 확대하고 끌어서 판을 돌립니다. 화면은 움직이는 부대를 따라갑니다. 오른쪽 <b>[지휘]</b> 패널에서 부대와 행동을 고른 뒤 칸을 누르고, <b>[기록]</b>에서 지금까지의 전황을 봅니다. 모바일에서는 판 아래 탭으로 <b>지휘</b>와 <b>기록</b>을 바꿔 봅니다. <b>ESC</b>는 열린 창을 닫습니다.</p>
       </div>

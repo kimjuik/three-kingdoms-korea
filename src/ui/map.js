@@ -18,6 +18,7 @@ import { idleOfficers, enemyNeighbors, servingOfficers, hasTrait, canFormType } 
 import { MAP_GRAPH } from '../engine/field.js';
 import { SPRITE, cityArt, VILLAGE_ART, SEA_TEXTURE, LAND_TEXTURE, LAND_DETAIL, LAND_DETAIL_UNITS, unitArt } from './assets.js';
 import { cityIntel, intelOfficers } from '../engine/intel.js';
+import { ordersOf } from '../engine/orders.js';
 import { portraitImageFor } from './portrait.js';
 import { renderFieldLayers } from './mapField.js';
 
@@ -1283,6 +1284,32 @@ export class StrategyMap {
     this._applyCamera();
   }
 
+  /** 지금 화면에 보이는 카메라 자리 (연출이 끝나면 이리로 돌아온다) */
+  getCamera() {
+    return { x: this.dcam.x, y: this.dcam.y, zoom: this.dcam.zoom };
+  }
+
+  /** 성으로 부드럽게 날아간다 (연출용. centerOn은 곧바로 옮긴다) */
+  flyToCity(cityId, zoom, smooth = TAU.fly) {
+    const c = CITIES[cityId];
+    if (!c) return;
+    this._flyTo(c.x, c.y, zoom ?? this.cam.zoom, smooth);
+  }
+
+  flyToCamera(cam, smooth = TAU.return) {
+    if (!cam) return;
+    this._flyTo(cam.x, cam.y, cam.zoom, smooth);
+  }
+
+  /** 이 성이 지금 화면 안에 충분히 들어와 있는가 (이미 보이는 성으로는 카메라를 옮기지 않는다) */
+  isCityInView(cityId, margin = 0.18) {
+    const c = CITIES[cityId];
+    if (!c || this.viewW < 2) return false;
+    const sx = (c.x - this.dcam.x) * this.dcam.zoom + this.viewW / 2;
+    const sy = (c.y - this.dcam.y) * this.dcam.zoom + this.viewH / 2;
+    return sx > this.viewW * margin && sx < this.viewW * (1 - margin) && sy > this.viewH * margin && sy < this.viewH * (1 - margin);
+  }
+
   centerOnNode(nodeId, zoom) {
     const n = MAP_GRAPH.nodes[nodeId];
     if (!n) return;
@@ -1326,6 +1353,8 @@ export class StrategyMap {
     const isMine = c.owner === state.player;
     const isCap = FACTIONS[c.owner]?.capital === id;
     const idleCnt = isMine ? idleOfficers(state, id).length : 0;
+    // 접수해 둔 명령(턴 종료에 실행된다)의 수
+    const orderCnt = isMine ? ordersOf(state, id).length : 0;
     const danger = isMine && enemyNeighbors(state, id).length > 0;
     const kind = spriteKind(state, id);
     const size = spriteSize(id, kind);
@@ -1335,8 +1364,9 @@ export class StrategyMap {
     const title = unknown
       ? `${f.name} · ${KIND_LABEL[kind]} · 정찰되지 않은 성 — 밀정을 보내 살피십시오`
       : `${f.name} · ${KIND_LABEL[kind]} · 병력 ${fmtMan(k.troops)} · 방어 ${k.defense} · 식량 ${fmtMan(k.food)}${k.intel === 'report' ? ` (${k.age === 0 ? '이번 달' : `${k.age}개월 전`} 밀정 보고)` : ''}`;
-    return `<div class="${cls}" data-city="${id}" data-ax="${CITIES[id].x.toFixed(1)}" data-ay="${(CITIES[id].y + size * 0.36).toFixed(1)}" data-pri="${pri}" title="${esc(title)}">
-      <div class="ml-plate"><i class="ml-dot" style="background:${f.color}"></i><span class="ml-name">${esc(def.name)}</span><span class="ml-troops${unknown ? ' unknown' : ''}">${unknown ? '미상' : fmtMan(k.troops)}</span>${idleCnt ? `<b class="ml-idle">${idleCnt}</b>` : ''}</div>
+    const orderTitle = orderCnt ? `\n접수된 명령 ${orderCnt}건 — 턴 종료 때 실행됩니다` : '';
+    return `<div class="${cls}" data-city="${id}" data-ax="${CITIES[id].x.toFixed(1)}" data-ay="${(CITIES[id].y + size * 0.36).toFixed(1)}" data-pri="${pri}" title="${esc(title + orderTitle)}">
+      <div class="ml-plate"><i class="ml-dot" style="background:${f.color}"></i><span class="ml-name">${esc(def.name)}</span><span class="ml-troops${unknown ? ' unknown' : ''}">${unknown ? '미상' : fmtMan(k.troops)}</span>${orderCnt ? `<b class="ml-orders" title="접수된 명령 ${orderCnt}건">命${orderCnt}</b>` : ''}${idleCnt ? `<b class="ml-idle" title="행동할 수 있는 장수 ${idleCnt}명">${idleCnt}</b>` : ''}</div>
     </div>`;
   }
 

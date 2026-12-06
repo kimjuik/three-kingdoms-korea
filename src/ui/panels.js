@@ -23,6 +23,7 @@ import { tiesOf } from '../engine/ties.js';
 import { houseOf, houseList, favorOf, favorLabel, FAVOR_LOW, FAVOR_HIGH } from '../engine/houses.js';
 import { esc, fmtNum, fmtMan } from '../core/util.js';
 import { renderPortrait } from './portrait.js';
+import { deltaList } from './deltas.js';
 
 function statBarHtml(label, val) {
   const cls = val >= 85 ? 'high' : val >= 70 ? 'good' : '';
@@ -100,7 +101,15 @@ function seasonSupplyHtml(state, cityId) {
 }
 
 /** 도시 탭 */
-export function renderCityTab(state, cityId, cmdCat) {
+/** 지난달 사이 움직인 성의 숫자. 턴 종료 연출이 지나도 성 패널에 남는다 */
+function deltaStrip(delta, isMine) {
+  if (!isMine || !delta) return '';
+  const list = deltaList(delta);
+  if (!list.length) return '';
+  return `<div class="delta-strip"><span class="muted">지난달</span>${list.map(([name, v]) => `<span class="delta-chip ${v > 0 ? 'up' : 'down'}">${esc(name)} <b>${v > 0 ? '+' : '−'}${fmtNum(Math.abs(v))}</b></span>`).join('')}</div>`;
+}
+
+export function renderCityTab(state, cityId, cmdCat, delta = null) {
   const c = getCity(state, cityId);
   if (!c) return '<div class="muted">지도에서 도시를 선택해 주십시오.</div>';
   const info = CITIES[cityId];
@@ -260,6 +269,7 @@ export function renderCityTab(state, cityId, cmdCat) {
         <button type="button" class="btn-sm" style="margin-top:7px" data-spy-city="${cityId}">다시 밀정 보내기</button>
       </div>` : ''}
 
+${deltaStrip(delta, isMine)}
     <div class="metric-grid">
       <div class="metric-box"><span class="muted">병력</span><strong>${known(k.troops)}${isMine ? ` <span class="muted" style="font-weight:400">/ ${fmtMan(troopCap(state, c))}</span>` : ''}</strong></div>
       <div class="metric-box"><span class="muted">인구</span><strong>${known(k.pop)}</strong></div>
