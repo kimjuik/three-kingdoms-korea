@@ -1,0 +1,866 @@
+{
+ "geolsabiwu": {
+  "nation": "neutral",
+  "klass": "tribal-chief",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Malgal tribal chief of the 7th century, a man in his thirties — broad flat weather-beaten face, a sparse moustache, calm piercing black eyes, a small bone earring. Costume, historically accurate for 7th-century Malgal: a shaggy wolf-fur hat with ear flaps, thick black hair in two long braids, a fur-collared wool chieftain's coat with a bronze-buckled leather belt. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "imja": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 47,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man in his forties, an archer captain — stout red-faced man, a white-flecked full beard, shrewd narrowed eyes. Costume, historically accurate for 7th-century Baekje: a low rounded steel helmet with a silver edge, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a brown robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "maru": {
+  "nation": "neutral",
+  "klass": "tribal-chief",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Buyeo tribal chief of the 7th century, a man in his fifties — old deep-wrinkled chieftain, a long white beard, milky wise eyes. Costume, historically accurate for 7th-century Buyeo: a shaggy wolf-fur hat with ear flaps, hair in a topknot bound with a fur headband, a fur-collared wool chieftain's coat with a bronze-buckled leather belt. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "uija": {
+  "skip": true,
+  "nation": "baekje",
+  "klass": "general"
+ },
+ "uyun": {
+  "nation": "baekje",
+  "klass": "civil",
+  "age": 54,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje official of the 7th century, a man in his fifties — round face, fair skin, sparse faint eyebrows, wide-staring eyes, a bulbous nose, thin pressed lips, a long thin grey beard reaching the chest, a small dark mole below the left eye, a stern gaze, grey hair. Costume, historically accurate for 7th-century Baekje: a small black Baekje official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with tiny silver-flower ornaments (eunhwa) on the front, a dark blue round-collared Baekje official robe with a crimson waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "wiru": {
+  "nation": "neutral",
+  "klass": "tribal-warrior",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Buyeo tribal warrior of the 7th century, a man in his forties — plain round weathered face, a short rough beard, patient mild eyes. Costume, historically accurate for 7th-century Buyeo: a shaggy wolf-fur hat with ear flaps, hair in a topknot bound with a fur headband, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "yeon_unseong": {
+  "nation": "goguryeo",
+  "klass": "noble-general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo nobleman general of the 7th century, a man in his thirties, an archer captain — long face, dark leathery skin, heavy eyebrows knotted in a frown, deep-set intense eyes, a straight high-bridged nose, a small pursed mouth, a scar through the right eyebrow, a cold haughty expression, black hair. Costume, historically accurate for 7th-century Goguryeo: a crimson Goguryeo pointed cap with two upright black pheasant-feather plumes, narrower than the head, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over an ochre brown robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "son_gwangyeol": {
+  "nation": "goguryeo",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo general of the 7th century, a man in his forties, an archer captain — soft full-cheeked face, weather-bronzed skin, eyebrows with drooping outer ends, large bright eyes, a straight high-bridged nose, a wide generous mouth, a thin black moustache with a short pointed black goatee, an old pale scar across the left cheek, a faint insolent smirk, black hair. Costume, historically accurate for 7th-century Goguryeo: a steel-plated conical Goguryeo helmet with a short neck guard, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a plum purple robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "heukchi": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 22,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man about twenty, a naval commander — young clean-shaven face with a determined square jaw, thick straight eyebrows, unyielding eyes. Costume, historically accurate for 7th-century Baekje: a small black Baekje official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with tiny silver-flower ornaments (eunhwa) on the front, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a dark blue robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yeon_gaesomun": {
+  "skip": true,
+  "nation": "goguryeo",
+  "klass": "noble-general"
+ },
+ "ma_zhou": {
+  "nation": "tang",
+  "klass": "noble-civil",
+  "age": 51,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang court official of the 7th century, a man in his fifties — lean hollow-cheeked face, a sparse stubble beard, tired intelligent eyes, a slightly bitter mouth. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a deep purple round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "heukchi_munseong": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 30,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man in his thirties — lean alert face, a wispy young moustache, quick watchful eyes. Costume, historically accurate for 7th-century Baekje: a low rounded steel helmet with a silver edge, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a deep purple robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "dalsu": {
+  "nation": "baekje",
+  "klass": "general",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje general of the 7th century, a man in his forties — long face, dark leathery skin, sparse faint eyebrows, small bead-like dark eyes, an aquiline hooked nose, a small pursed mouth, a full black moustache with a short black boxed beard, a fierce glaring look, black hair. Costume, historically accurate for 7th-century Baekje: a low rounded steel helmet with a silver edge, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a brown robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "du_ui": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties, a cavalry officer — round face, weather-bronzed skin, bushy black eyebrows, wide-staring eyes, a straight high-bridged nose, a wide generous mouth, a long thin black beard reaching the chest, an old pale scar across the left cheek, a quietly amused look, black hair. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a crimson round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "imjon": {
+  "nation": "silla",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla general of the 7th century, a man in his forties, a scout captain — gaunt hollow-cheeked face, warm tan skin, heavy eyebrows knotted in a frown, sharp single-fold eyes, a long prominent nose, a tight downturned mouth, thick black-and-grey whiskers curling past the jawline, a stern gaze, black-and-grey hair. Costume, historically accurate for 7th-century Silla: a black headband tied over a topknot, Silla lamellar shoulder armour of small iron plates laced with red cord over an ivory white robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "munmu": {
+  "nation": "silla",
+  "klass": "royal-civil",
+  "age": 26,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla royal-clan nobleman of the 7th century, a man in his mid-twenties — young refined face, luminous far-seeing eyes, a faint wise smile, a small thin moustache, clean-shaven chin. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with a single gold ornament at the top of the front, a deep purple round-collar noble robe with gold trim and a gold belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "otomo": {
+  "nation": "wa",
+  "klass": "royal-civil",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese prince of the 7th century, a man about twenty — young man of about twenty-two with a delicate proud face, clear narrow masculine eyes, straight thin eyebrows, a thin young moustache, a faint supercilious look. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a blue rank band, black hair in a topknot under the cap, a round-collared Asuka court robe of plum with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "pajin": {
+  "nation": "goguryeo",
+  "klass": "general",
+  "age": 41,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo general of the 7th century, a man in his forties — square face, pale skin, long sword-like eyebrows, tired eyes with crow's feet, a broad flat nose, a lopsided mouth, a full short black-and-grey beard, a faint insolent smirk, black-and-grey hair. Costume, historically accurate for 7th-century Goguryeo: a steel-plated conical Goguryeo helmet with a short neck guard, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a plum purple robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "buyeo_pung": {
+  "nation": "baekje",
+  "klass": "royal-general",
+  "age": 36,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje prince and general of the 7th century, a man in his thirties, a naval commander — refined proud face, softly arched eyebrows, a thin moustache and a small pointed beard, long black hair showing under the cap, cold dignified eyes. Costume, historically accurate for 7th-century Baekje: a small black Baekje official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with tiny silver-flower ornaments (eunhwa) on the front, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a crimson robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "buyeo_yung": {
+  "nation": "baekje",
+  "klass": "royal-civil",
+  "age": 34,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje prince of the 7th century, a man in his thirties — gentle scholarly face, mild almond eyes, a small thin moustache and goatee, a quiet reserved expression. Costume, historically accurate for 7th-century Baekje: a small black Baekje royal cap (oragwan) shaped like a soft pointed dome, covering only the topknot and narrower than the head, with a patterned band and silver flowers, a deep purple round-collared Baekje official robe with a blue waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "i_sunrye": {
+  "nation": "silla",
+  "klass": "general",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla general of the 7th century, a man in his forties — diamond-shaped face, warm tan skin, sparse faint eyebrows, sleepy hooded eyes, a long prominent nose, a tight downturned mouth, a full black-and-grey moustache, a thoughtful far-away look, black-and-grey hair. Costume, historically accurate for 7th-century Silla: a black headband tied over a topknot, Silla lamellar shoulder armour of small iron plates laced with red cord over a dark blue robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "myunghwa": {
+  "nation": "goguryeo",
+  "klass": "noblewoman",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo noblewoman of the 7th century — a woman of about thirty with a poised oval face, calm narrow eyes, thin arched eyebrows, a small firm mouth, long black hair drawn into a low knot. Costume, historically accurate for 7th-century Goguryeo: long black hair parted in the middle, gathered low and pinned with a small gold hairpin, a deep blue crossed-collar jacket (jeogori) with a long crimson skirt and a red waist ribbon. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "igyulleul": {
+  "nation": "neutral",
+  "klass": "tribal-warrior",
+  "age": 54,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Khitan tribal warrior of the 7th century, a man in his fifties, a cavalry officer — lean hawk-nosed horseman, a close black beard, narrow quick eyes. Costume, historically accurate for 7th-century Khitan: a shaggy wolf-fur hat with ear flaps, the crown of the head shaved and the remaining hair in thin braids looped at the sides, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "adzumi_hohotari": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 34,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties — thin eager face, a wispy black moustache and chin beard, hot restless eyes. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "ohotomo_kumagei": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his forties — thin narrow face, dark leathery skin, thin arched eyebrows, deep-set intense eyes, an aquiline hooked nose, a small pursed mouth, a thin black moustache, a stern gaze, black hair. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "bijang": {
+  "nation": "silla",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla general of the 7th century, a man in his forties — soft full-cheeked face, weather-bronzed skin, long sword-like eyebrows, large bright eyes, a straight high-bridged nose, a wide generous mouth, a thin black moustache with a short pointed black goatee, a kindly warm expression, black hair. Costume, historically accurate for 7th-century Silla: a Silla segmented iron helmet (jongjangpan) with a neck guard and a small gold finial, Silla lamellar shoulder armour of small iron plates laced with red cord over a dark green robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "bojang": {
+  "skip": true,
+  "nation": "goguryeo",
+  "klass": "civil"
+ },
+ "dochim": {
+  "nation": "baekje",
+  "klass": "monk",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje Buddhist monk of the 7th century — strong square-jawed monk with a shaved head, thick black eyebrows, burning zealous eyes, a faint old scar on the brow. Costume, historically accurate for 7th-century Baekje: a shaved head, a grey-brown Buddhist monk robe (kasaya) draped over one shoulder. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "dusara": {
+  "nation": "goguryeo",
+  "klass": "general",
+  "age": 47,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo general of the 7th century, a man in his forties, a naval commander — broad heavy-jawed face, fair skin, sparse faint eyebrows, round almond eyes, a bulbous nose, thin pressed lips, mutton-chop black sideburns joining a black moustache, a faint knowing smile, black hair. Costume, historically accurate for 7th-century Goguryeo: a steel-plated conical Goguryeo helmet with a short neck guard, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a plum purple robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_seohyeon": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 72,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his early seventies, a cavalry officer — old leonine face, white hair and a full white beard, deep-set commanding eyes, a proud straight nose. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, Silla lamellar shoulder armour of small iron plates laced with red cord over a deep purple robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "gohyun": {
+  "nation": "silla",
+  "klass": "hermit",
+  "age": 56,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla hermit of the 7th century, a man in his fifties — thin scholarly hermit, long grey-streaked hair in a loose knot, a sparse grey beard, tired penetrating eyes. Costume, historically accurate for 7th-century Silla: long loose hair tied with a cord, plain undyed hemp robes with a narrow cloth sash and a worn scroll-case strap. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "gyemun": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 36,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man in his thirties, an archer captain — round face, weather-bronzed skin, eyebrows with drooping outer ends, wide-staring eyes, a straight high-bridged nose, a wide generous mouth, a long thin black beard reaching the chest, a calm composed expression, black hair. Costume, historically accurate for 7th-century Baekje: a tall softly pointed black Baekje cap (jeolpung) that hugs the topknot, narrower than the head, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a crimson robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "zhang_liang": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties, a naval commander — gaunt hollow-cheeked face, warm tan skin, thin arched eyebrows, sharp single-fold eyes, a long prominent nose, a tight downturned mouth, thick black-and-grey whiskers curling past the jawline, a fierce glaring look, black-and-grey hair. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a deep purple round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kimhun": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his forties, a cavalry officer — thin narrow face, light skin, long sword-like eyebrows, deep-set intense eyes, a small delicate nose, full lips, a thin black-and-grey moustache, a quietly amused look, black-and-grey hair. Costume, historically accurate for 7th-century Silla: a Silla segmented iron helmet (jongjangpan) with a neck guard and a small gold finial, Silla lamellar shoulder armour of small iron plates laced with red cord over a dark blue robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kotoku": {
+  "nation": "wa",
+  "klass": "royal-civil",
+  "age": 56,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese emperor of the 7th century, a man in his fifties — thin dignified face with a short black-and-grey beard, tired resolute eyes. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a red rank band, hair in a topknot, a round-collared Asuka court robe of pale yellow with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "li_zhi": {
+  "nation": "tang",
+  "klass": "royal-civil",
+  "age": 24,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang imperial prince of the 7th century, a man about twenty — soft youthful face, pale gentle features, mild timid eyes, clean-shaven, frail and delicate. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a crimson round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "geumgwan_gil": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 34,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his thirties, a cavalry officer — oval face, dark leathery skin, sparse faint eyebrows, narrow phoenix eyes, an aquiline hooked nose, a small pursed mouth, a long full black beard reaching the chest, a cold haughty expression, black hair. Costume, historically accurate for 7th-century Silla: a Silla segmented iron helmet (jongjangpan) with a neck guard and a small gold finial, Silla lamellar shoulder armour of small iron plates laced with red cord over an ivory white robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "mukcheol": {
+  "nation": "neutral",
+  "klass": "tribal-warrior",
+  "age": 49,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Malgal tribal warrior of the 7th century, a man in his forties — broad heavy-jawed face, weather-bronzed skin, bushy black eyebrows, round almond eyes, a straight high-bridged nose, a wide generous mouth, mutton-chop black sideburns joining a black moustache, a faint insolent smirk, black hair. Costume, historically accurate for 7th-century Malgal: a fox-fur-trimmed leather cap, thick black hair in two long braids, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "jinsagyun": {
+  "nation": "baekje",
+  "klass": "civil",
+  "age": 48,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje official of the 7th century, a man in his forties — diamond-shaped face, warm tan skin, heavy eyebrows knotted in a frown, sleepy hooded eyes, a long prominent nose, a tight downturned mouth, a full grey moustache, a faint knowing smile, grey hair. Costume, historically accurate for 7th-century Baekje: a small black Baekje royal cap (oragwan) shaped like a soft pointed dome, covering only the topknot and narrower than the head, with a patterned band and silver flowers, a brown round-collared Baekje official robe with a purple waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "munhui": {
+  "nation": "silla",
+  "klass": "noblewoman",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla noblewoman of the 7th century — a graceful woman of about forty, warm intelligent almond eyes, a gentle knowing smile, a small delicate nose, long black hair parted in the middle. Costume, historically accurate for 7th-century Silla: long black hair parted in the middle, gathered low and pinned with a small gold hairpin, a deep blue crossed-collar jacket (jeogori) with a long crimson skirt and a red waist ribbon. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "choi_honggeol": {
+  "nation": "tang",
+  "klass": "civil",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang official of the 7th century, a man in his fifties — round face, fair skin, thin arched eyebrows, wide-staring eyes, a bulbous nose, thin pressed lips, a long thin grey beard reaching the chest, a thoughtful far-away look, grey hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a crimson round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "liu_zhongyuan": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties — gaunt hollow-cheeked face, pale skin, long sword-like eyebrows, sharp single-fold eyes, a broad flat nose, a lopsided mouth, thick black whiskers curling past the jawline, a calm composed expression, black hair. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a dark green round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "okchun": {
+  "nation": "silla",
+  "klass": "commoner",
+  "age": 36,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla commoner of the 7th century — a young woman of about twenty-five with a plain honest face, clear dark eyes, a calm caring expression, a single black braid over her shoulder. Costume, historically accurate for 7th-century Silla: a coarse short jacket (jeogori) and trousers, a worn cloth headband over tousled hair. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "piltan": {
+  "nation": "silla",
+  "klass": "general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla general of the 7th century, a man in his thirties — soft full-cheeked face, weather-bronzed skin, thin straight eyebrows, large bright eyes, a straight high-bridged nose, a wide generous mouth, a thin black moustache with a short pointed black goatee, a quietly amused look, black hair. Costume, historically accurate for 7th-century Silla: a black headband tied over a topknot, Silla lamellar shoulder armour of small iron plates laced with red cord over an ivory white robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "ki_no_kimi_maro": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 36,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties — diamond-shaped face, warm tan skin, sparse faint eyebrows, tired eyes with crow's feet, a bulbous nose, a tight downturned mouth, a full short black-and-grey beard, a stern gaze, black-and-grey hair. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "chu_suiliang": {
+  "nation": "tang",
+  "klass": "noble-civil",
+  "age": 56,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang court official of the 7th century, a man in his fifties — slender refined face, pale skin, thin drooping eyebrows, calm downcast eyes, a very long thin black beard, the delicate air of a calligrapher. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a deep purple round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "li_shiji": {
+  "nation": "tang",
+  "klass": "noble-general",
+  "age": 58,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties, a siege officer — long narrow face, high cheekbones, sharp phoenix eyes with crow's feet, thin raised eyebrows, a long thin black-and-grey goatee beard reaching the chest, thin lips with a faint knowing smile, a small dark mole under the right eye. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a crimson round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "park_jinseok": {
+  "nation": "silla",
+  "klass": "commoner-warrior",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla commoner of the 7th century, a man in his forties, an archer captain — diamond-shaped face, pale skin, eyebrows with drooping outer ends, sleepy hooded eyes, a broad flat nose, a lopsided mouth, a full black-and-grey moustache, a faint insolent smirk, black-and-grey hair. Costume, historically accurate for 7th-century Silla: a coarse short jacket (jeogori) and trousers, a worn cloth headband over tousled hair. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "taewon": {
+  "nation": "goguryeo",
+  "klass": "general",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo general of the 7th century, a man in his forties — long face, dark leathery skin, thin arched eyebrows, small bead-like dark eyes, an aquiline hooked nose, a small pursed mouth, a full black-and-grey moustache with a short black-and-grey boxed beard, a faint knowing smile, black-and-grey hair. Costume, historically accurate for 7th-century Goguryeo: a tall Goguryeo spired official cap (jaragwan) with a gold band, narrower than the head, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a black-brown robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "adzumi_hirabu": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties, a naval commander — thin weathered face, a close-cropped grey-black beard, calm sea-grey eyes. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "jitaepyeong": {
+  "nation": "goguryeo",
+  "klass": "civil",
+  "age": 54,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo official of the 7th century, a man in his fifties — gaunt hollow-cheeked face, warm tan skin, thick straight black eyebrows, sharp single-fold eyes, a long prominent nose, a tight downturned mouth, thick grey whiskers curling past the jawline, deep vertical frown lines between the brows, a thoughtful far-away look, grey hair. Costume, historically accurate for 7th-century Goguryeo: a dark blue-green Goguryeo gauze cap (cheongnagwan), a soft rounded cloth cap shaped like a small hood that covers only the topknot, an ochre brown Goguryeo crossed-collar robe with gold trim at the collar and a wide cloth belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "sasaki_miyatsuko_tori": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 38,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties, a scout captain — thin narrow face, light skin, thin straight eyebrows, deep-set intense eyes, a small delicate nose, full lips, a thin black moustache, a calm composed expression, black hair. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "choi_eunjin": {
+  "nation": "silla",
+  "klass": "noble-civil",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman official of the 7th century, a man in his fifties — soft full-cheeked face, fair skin, sparse faint eyebrows, large bright eyes, a bulbous nose, thin pressed lips, a thin grey moustache with a short pointed grey goatee, a fierce glaring look, grey hair. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, an ochre narrow-sleeved robe with a plain cloth belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "wonpil": {
+  "nation": "baekje",
+  "klass": "hermit",
+  "age": 54,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje hermit of the 7th century, a man in his fifties — aged hermit with a high forehead, long loose white hair tied with a cord, a wispy white beard, tranquil unworldly eyes. Costume, historically accurate for 7th-century Baekje: long loose hair tied with a cord, plain undyed hemp robes with a narrow cloth sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "tanabe_fubito_sasame": {
+  "nation": "wa",
+  "klass": "civil",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese official of the 7th century, a man in his forties — oval face, dark leathery skin, heavy eyebrows knotted in a frown, narrow phoenix eyes, an aquiline hooked nose, a small pursed mouth, a long full black-and-grey beard reaching the chest, a stern gaze, black-and-grey hair. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a yellow rank band, hair in a topknot, a round-collared Asuka court robe of plum with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_beommin": {
+  "nation": "silla",
+  "klass": "noble-civil",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman official of the 7th century, a man in his forties — broad heavy-jawed face, weather-bronzed skin, eyebrows with drooping outer ends, round almond eyes, a straight high-bridged nose, a wide generous mouth, mutton-chop black sideburns joining a black moustache, an old pale scar across the left cheek, a kindly warm expression, black hair. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, a deep purple round-collar noble robe with gold trim and a gold belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "xue_ne": {
+  "nation": "tang",
+  "klass": "youth-warrior",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang young warrior of the 7th century, a man about twenty, a siege officer — young clean-shaven face, a straight serious mouth, determined clear eyes. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a teal blue round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yiseop": {
+  "nation": "tang",
+  "klass": "commoner-warrior",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang commoner of the 7th century, a man in his forties, a naval commander — long face, light skin, long sword-like eyebrows, small bead-like dark eyes, a small delicate nose, full lips, a faded burn mark on the right cheek, a faint insolent smirk, black hair. Costume, historically accurate for 7th-century Tang China: a plain coarse hemp short jacket, a straw-coloured headwrap, a rope belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "dae_jungsang": {
+  "nation": "goguryeo",
+  "klass": "tribal-chief",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Malgal tribal chief of the 7th century, a man in his forties — hard middle-aged face, a broad flat nose, narrow watchful eyes, a short black beard, sun-leathered skin. Costume, historically accurate for 7th-century Malgal: a shaggy wolf-fur hat with ear flaps, thick black hair in two long braids, a fur-collared wool chieftain's coat with a bronze-buckled leather belt. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "fujiwara_kamatari": {
+  "nation": "wa",
+  "klass": "noble-civil",
+  "age": 38,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble of the 7th century, a man in his thirties — refined intelligent face, bright alert eyes, a thin black moustache and neat short beard, a subtle strategist's smile. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a blue rank band, hair in a topknot, a round-collared Asuka court robe of ochre with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "suminoe_muraji_tatsu": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his forties, a naval commander — thin narrow face, dark leathery skin, sparse faint eyebrows, deep-set intense eyes, an aquiline hooked nose, a small pursed mouth, a thin black moustache, a thoughtful far-away look, black hair. Costume, historically accurate for 7th-century Asuka-period Japan: a low iron helmet with a small ridge on top and a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "sakai_ajimu": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 34,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties, an archer captain — soft full-cheeked face, weather-bronzed skin, bushy black eyebrows, large bright eyes, a straight high-bridged nose, a wide generous mouth, a thin black moustache with a short pointed black goatee, a calm composed expression, black hair. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "seondeok": {
+  "skip": true,
+  "nation": "silla",
+  "klass": "noblewoman"
+ },
+ "soga_emishi": {
+  "nation": "wa",
+  "klass": "noble-civil",
+  "age": 67,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble of the 7th century, a man in his sixties — heavy jowled old face, grey bushy eyebrows, a grey-white full beard, arrogant hooded eyes. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a yellow rank band, hair in a topknot, a round-collared Asuka court robe of plum with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "echi_takitsu": {
+  "nation": "wa",
+  "klass": "general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese general of the 7th century, a man in his thirties, an archer captain — wild sun-blackened face, a fierce glare, a thick short beard, an old scar on the forehead. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "wang_wendu": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 50,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties — diamond-shaped face, pale skin, long sword-like eyebrows, sleepy hooded eyes, a broad flat nose, a lopsided mouth, a full grey moustache, a faint knowing smile, grey hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a teal blue round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "li_jeongmyeong": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 48,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties — long face, dark leathery skin, thick straight black eyebrows, small bead-like dark eyes, an aquiline hooked nose, a small pursed mouth, a full grey moustache with a short grey boxed beard, a cold haughty expression, grey hair. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a dark green round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "hata_miyatsuko_kuma": {
+  "nation": "wa",
+  "klass": "noble-civil",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble of the 7th century, a man in his fifties — round face, weather-bronzed skin, thin straight eyebrows, wide-staring eyes, a straight high-bridged nose, a wide generous mouth, a long thin grey beard reaching the chest, a faint insolent smirk, grey hair. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a yellow rank band, hair in a topknot, a round-collared Asuka court robe of plum with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_inmun": {
+  "nation": "silla",
+  "klass": "royal-civil",
+  "age": 23,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla royal-clan nobleman of the 7th century, a man about twenty — young open face, bright almond eyes, a friendly confident smile, clean-shaven, a straight delicate nose. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, a deep purple round-collar noble robe with gold trim and a gold belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_pumil": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his fifties, an archer captain — sturdy veteran face, thick brows, a short greying beard, a fearless level look. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, Silla lamellar shoulder armour of small iron plates laced with red cord over a dark green robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_ryang": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 46,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his forties, a naval commander — soft full-cheeked face, fair skin, heavy eyebrows knotted in a frown, large bright eyes, a bulbous nose, thin pressed lips, a thin grey moustache with a short pointed grey goatee, a thoughtful far-away look, grey hair. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, Silla lamellar shoulder armour of small iron plates laced with red cord over an ivory white robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_yusin": {
+  "skip": true,
+  "nation": "silla",
+  "klass": "noble-general"
+ },
+ "jindeok": {
+  "nation": "silla",
+  "klass": "queen",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla queen of the 7th century — a woman of about forty-five with a calm oval face, clear steady eyes, softly arched eyebrows, a firm but gentle mouth, long black hair drawn back under the crown. Costume, historically accurate for 7th-century Silla: a tall Silla gold crown with upright antler-like branches and dangling jade pendants, a violet crossed-collar robe with gold trim. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "nakanooe": {
+  "skip": true,
+  "nation": "wa",
+  "klass": "noble-civil"
+ },
+ "taizong": {
+  "skip": true,
+  "nation": "tang",
+  "klass": "general"
+ },
+ "yeon_namgeon": {
+  "nation": "neutral",
+  "klass": "noble-general",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a 21-year-old Goguryeo young warrior of the 7th century, a warlord's second son — round blunt face, tanned rough skin, thick muscular neck, bushy black eyebrows knitted in a scowl, small intense deep-set eyes, a broad flat nose, a wispy young moustache above a sulky mouth, clean-shaven chin, black hair in a topknot. Costume, historically accurate 7th-century Goguryeo: a steel-plated conical Goguryeo helmet with a small neck guard, steel lamellar shoulder armour of small overlapping plates over a dark blue robe with a white crossed-collar sash. Square 1:1 composition with a little space above the helmet. No text, no watermark, no border."
+ },
+ "kim_chunchu": {
+  "skip": true,
+  "nation": "silla",
+  "klass": "noble-civil"
+ },
+ "kamitsukenu_wakako": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 32,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties — hard square face, close-set eyes, a bristly black beard. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "jo_heum": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 46,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties, a naval commander — thin narrow face, dark leathery skin, heavy eyebrows knotted in a frown, deep-set intense eyes, an aquiline hooked nose, a small pursed mouth, a thin grey moustache, a faint knowing smile, grey hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a dark green round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "eulji_mujin": {
+  "nation": "goguryeo",
+  "klass": "noble-general",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a 33-year-old male Goguryeo infantry spear commander of the 7th century — weathered tanned skin, square heavy jaw, thick straight black eyebrows, narrow piercing eyes, thin moustache and short bristly black beard, an old pale scar across his left cheek, stern weary expression, black hair tied in a topknot. Costume, historically accurate 7th-century Goguryeo: a conical steel-plated helmet with a short neck guard, steel lamellar shoulder armour of small overlapping rectangular plates, a crimson robe underneath with a white-and-crimson crossed collar sash. Square 1:1 composition with a little space above the helmet. No text, no watermark, no border."
+ },
+ "zhang_jian": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 62,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his sixties, a scout captain — seasoned frontier general, a grey-black full beard, deep horizontal frown lines, watchful narrowed eyes. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a crimson round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "olsihol": {
+  "nation": "neutral",
+  "klass": "tribal-warrior",
+  "age": 46,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Malgal tribal warrior of the 7th century, a man in his forties, an archer captain — oval face, light skin, long sword-like eyebrows, narrow phoenix eyes, a small delicate nose, full lips, a long full black-and-grey beard reaching the chest, a faded burn mark on the right cheek, a calm composed expression, black-and-grey hair. Costume, historically accurate for 7th-century Malgal: a heavy bearskin hood thrown back, thick black hair in two long braids, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "sataek_jiweon": {
+  "nation": "baekje",
+  "klass": "noble-civil",
+  "age": 46,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman official of the 7th century, a man in his forties — broad heavy-jawed face, fair skin, thick straight black eyebrows, round almond eyes, a bulbous nose, thin pressed lips, mutton-chop black-and-grey sideburns joining a black-and-grey moustache, a small dark mole below the left eye, a fierce glaring look, black-and-grey hair. Costume, historically accurate for 7th-century Baekje: a small black Baekje royal cap (oragwan) shaped like a soft pointed dome, covering only the topknot and narrower than the head, with a patterned band and silver flowers, a crimson round-collared Baekje official robe with a purple waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "soga_iruka": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his forties — haughty handsome face, sharply arched eyebrows, cold contemptuous eyes, a thin moustache and small beard. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yeonggeukjong": {
+  "nation": "baekje",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje general of the 7th century, a man in his forties — long face, dark leathery skin, sparse faint eyebrows, small bead-like dark eyes, an aquiline hooked nose, a small pursed mouth, a full black-and-grey moustache with a short black-and-grey boxed beard, a stern gaze, black-and-grey hair. Costume, historically accurate for 7th-century Baekje: a low rounded steel helmet with a silver edge, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a dark blue robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "soga_kurayamada": {
+  "nation": "wa",
+  "klass": "noble-civil",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble of the 7th century, a man in his fifties — narrow watchful face, a thin moustache, a cautious guarded expression. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a white rank band, hair in a topknot, a round-collared Asuka court robe of pale yellow with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "zhangsun_wuji": {
+  "nation": "tang",
+  "klass": "noble-civil",
+  "age": 55,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang court official of the 7th century, a man in his fifties — broad stout face, heavy jowls, thick black eyebrows, a neat black full beard, a proud confident gaze. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a deep purple round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "gahanhol": {
+  "nation": "neutral",
+  "klass": "tribal-warrior",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Malgal tribal warrior of the 7th century, a man in his forties, a scout captain — thin narrow face, light skin, eyebrows with drooping outer ends, deep-set intense eyes, a small delicate nose, full lips, a thin black moustache, a faded burn mark on the right cheek, a faint insolent smirk, black hair. Costume, historically accurate for 7th-century Malgal: a fox-fur-trimmed leather cap, thick black hair in two long braids, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "fujiwara_fuhito": {
+  "nation": "wa",
+  "klass": "noble-civil",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble of the 7th century, a man about twenty — young composed face, thoughtful dark eyes, a small thin moustache, a quiet proud mouth. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a white rank band, black hair in a topknot under the cap, a round-collared Asuka court robe of pale yellow with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "buyeo_hyo": {
+  "nation": "baekje",
+  "klass": "royal-civil",
+  "age": 32,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje prince of the 7th century, a man in his thirties — slender delicate face, soft downcast eyes, a thin moustache, a small nervous mouth. Costume, historically accurate for 7th-century Baekje: a small black Baekje official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with tiny silver-flower ornaments (eunhwa) on the front, a brown round-collared Baekje official robe with a blue waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "buyeo_tae": {
+  "nation": "baekje",
+  "klass": "royal-general",
+  "age": 30,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje prince and general of the 7th century, a man in his thirties — full flushed face, thick neck, bulging determined eyes, a short coarse black beard. Costume, historically accurate for 7th-century Baekje: a low rounded plain steel helmet with a silver rim, his neck and beard uncovered, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a dark blue robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "guo_xiaoke": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties, a cavalry officer — lean frontier-hardened face, a grey-streaked short beard, wind-burnt cheeks, wary grey eyes. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a teal blue round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "ma_geonyang": {
+  "nation": "goguryeo",
+  "klass": "civil",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo official of the 7th century, a man in his fifties — diamond-shaped face, warm tan skin, sparse faint eyebrows, sleepy hooded eyes, a long prominent nose, a tight downturned mouth, a full grey moustache, deep vertical frown lines between the brows, a fierce glaring look, grey hair. Costume, historically accurate for 7th-century Goguryeo: a dark blue-green Goguryeo gauze cap (cheongnagwan), a soft rounded cloth cap shaped like a small hood that covers only the topknot, an ochre brown Goguryeo crossed-collar robe with gold trim at the collar and a wide cloth belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "sabineung": {
+  "nation": "goguryeo",
+  "klass": "general",
+  "age": 38,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo general of the 7th century, a man in his thirties, a scout captain — long face, light skin, bushy black eyebrows, small bead-like dark eyes, a small delicate nose, full lips, a full black moustache with a short black boxed beard, a quietly amused look, black hair. Costume, historically accurate for 7th-century Goguryeo: a steel-plated conical Goguryeo helmet with a short neck guard, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a plum purple robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "sun_renshi": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties, a cavalry officer — round face, fair skin, heavy eyebrows knotted in a frown, wide-staring eyes, a bulbous nose, thin pressed lips, a long thin black beard reaching the chest, a stern gaze, black hair. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a dark green round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "tsukushi_kimi_atae": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 47,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his forties, a naval commander — broad weathered face, a full black beard, shrewd narrow eyes. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "alcheon": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 54,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his fifties, a cavalry officer — mature noble face, a neatly trimmed black-and-grey beard, composed authoritative eyes, a high forehead. Costume, historically accurate for 7th-century Silla: a Silla segmented iron helmet (jongjangpan) with a neck guard and a small gold finial, Silla lamellar shoulder armour of small iron plates laced with red cord over a dark blue robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "go_ikryeok": {
+  "nation": "baekje",
+  "klass": "general",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje general of the 7th century, a man in his forties, a cavalry officer — soft full-cheeked face, weather-bronzed skin, long sword-like eyebrows, large bright eyes, a straight high-bridged nose, a wide generous mouth, a thin black moustache with a short pointed black goatee, a faint insolent smirk, black hair. Costume, historically accurate for 7th-century Baekje: a tall softly pointed black Baekje cap (jeolpung) that hugs the topknot, narrower than the head, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a brown robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kawachi_fubito_karaka": {
+  "nation": "wa",
+  "klass": "civil",
+  "age": 48,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese official of the 7th century, a man in his forties — mild scholarly face, a long thin black beard, quiet studious eyes. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a blue rank band, hair in a topknot, a round-collared Asuka court robe of ochre with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yuk_jun": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 36,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his thirties, a siege officer — sturdy square face, thick black eyebrows, sharp single-fold eyes, a broad flat nose, a short bristly black beard, a faded burn mark on the right cheek, a stern dogged look. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a deep purple round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "dae_joyeong": {
+  "nation": "goguryeo",
+  "klass": "tribal-warrior",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Malgal tribal warrior of the 7th century, a man about twenty, a scout captain — young heroic broad face, bright determined eyes, thick straight eyebrows, clean-shaven, thick black braids. Costume, historically accurate for 7th-century Malgal: a fox-fur-trimmed leather cap, thick black hair in two long braids, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "paryeon": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 48,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man in his forties — diamond-shaped face, pale skin, bushy black eyebrows, sleepy hooded eyes, a broad flat nose, a lopsided mouth, a full black moustache, a calm composed expression, black hair. Costume, historically accurate for 7th-century Silla: a Silla segmented iron helmet (jongjangpan) with a neck guard and a small gold finial, Silla lamellar shoulder armour of small iron plates laced with red cord over a crimson robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_wonsul": {
+  "nation": "silla",
+  "klass": "noble-general",
+  "age": 24,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman general of the 7th century, a man about twenty — young square face, earnest determined eyes, a wispy young moustache. Costume, historically accurate for 7th-century Silla: a Silla segmented iron helmet (jongjangpan) with a neck guard and a small gold finial, Silla lamellar shoulder armour of small iron plates laced with red cord over a crimson robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yeon_jeongto": {
+  "nation": "goguryeo",
+  "klass": "noble-general",
+  "age": 40,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo nobleman general of the 7th century, a man in his forties, a cavalry officer — long face with the straight high-bridged nose of the Yeon family, weather-bronzed skin, sharply arched eyebrows, wide-staring eyes, a wide generous mouth, a short black beard with a thin drooping moustache, black hair in a topknot, a quietly amused look. Costume, historically accurate for 7th-century Goguryeo: a steel-plated conical Goguryeo helmet with a short neck guard, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a dark green robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "sataek_chungsang": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 47,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man in his forties — gaunt hollow-cheeked face, warm tan skin, thin arched eyebrows, sharp single-fold eyes, a long prominent nose, a tight downturned mouth, thick black-and-grey whiskers curling past the jawline, deep vertical frown lines between the brows, a stern gaze, black-and-grey hair. Costume, historically accurate for 7th-century Baekje: a tall softly pointed black Baekje cap (jeolpung) that hugs the topknot, narrower than the head, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a crimson robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "cheng_mingzhen": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties, a siege officer — thin narrow face, light skin, long sword-like eyebrows, deep-set intense eyes, a small delicate nose, full lips, a thin grey moustache, a kindly warm expression, grey hair. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a crimson round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "qibi_heli": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 32,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his thirties, a cavalry officer — young fierce broad face, blazing dark eyes, a short black beard, thick braided hair, sun-bronzed skin. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a crimson round-collar robe, a fur-trimmed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kogyoku": {
+  "skip": true,
+  "nation": "wa",
+  "klass": "noblewoman"
+ },
+ "fu_fuai": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his thirties — oval face, dark leathery skin, sparse faint eyebrows, narrow phoenix eyes, an aquiline hooked nose, a small pursed mouth, a long full black beard reaching the chest, a faint knowing smile, black hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a crimson round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "mukgyeomdan": {
+  "nation": "baekje",
+  "klass": "general",
+  "age": 34,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje general of the 7th century, a man in his thirties — broad heavy-jawed face, weather-bronzed skin, bushy black eyebrows, round almond eyes, a straight high-bridged nose, a wide generous mouth, mutton-chop black sideburns joining a black moustache, a weary resigned look, black hair. Costume, historically accurate for 7th-century Baekje: a low rounded steel helmet with a silver edge, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a brown robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "abe_hirabu": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his thirties, a naval commander — weathered seafarer's face, a salt-and-pepper short beard, squinting narrowed eyes, wind-roughened skin. Costume, historically accurate for 7th-century Asuka-period Japan: an iron helmet with a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "go_hyejin": {
+  "nation": "goguryeo",
+  "klass": "royal-general",
+  "age": 35,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo royal-clan general of the 7th century, a man in his thirties, a cavalry officer — square weathered face, thick straight eyebrows, alert round eyes, a short bristly black beard, a steady soldierly gaze. Costume, historically accurate for 7th-century Goguryeo: a tall Goguryeo spired official cap (jaragwan) with a gold band, narrower than the head, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a black-brown robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "hanji_pil": {
+  "nation": "silla",
+  "klass": "commoner-warrior",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla commoner of the 7th century, a man in his forties, a naval commander — round face, fair skin, thin arched eyebrows, wide-staring eyes, a bulbous nose, thin pressed lips, a long thin black beard reaching the chest, a small dark mole below the left eye, a fierce glaring look, black hair. Costume, historically accurate for 7th-century Silla: a coarse short jacket (jeogori) and trousers, a worn cloth headband over tousled hair. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "xue_rengui": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 38,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his thirties, an archer captain — broad weathered face, thick sword-like eyebrows, large bright fearless eyes, a short bristly black beard along the jaw, a powerful resolute stare. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a dark green round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "ki_no_omi_shio": {
+  "nation": "wa",
+  "klass": "noble-civil",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble of the 7th century, a man in his forties — diamond-shaped face, dark leathery skin, thick straight black eyebrows, deep-set intense eyes, a bulbous nose, a small pursed mouth, a thin black moustache, a stern gaze, black hair. Costume, historically accurate for 7th-century Asuka-period Japan: a black Asuka-period court cap with a raised rounded top and a blue rank band, hair in a topknot, a round-collared Asuka court robe of ochre with a pleated lower garment (mo) and a narrow belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "baegwon": {
+  "nation": "neutral",
+  "klass": "tribal-warrior",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, pale ash-grey smoke background with a cold icy-blue glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Khitan tribal warrior of the 7th century, a man in his forties, a cavalry officer — young brutal square face, a broken nose, a bristly beard, savage bright eyes. Costume, historically accurate for 7th-century Khitan: a shaggy wolf-fur hat with ear flaps, the crown of the head shaved and the remaining hair in thin braids looped at the sides, leather-and-iron lamellar armour with fur trim over a coarse wool coat. Square 1:1 composition with a little space above the head. No text, no watermark, no border."
+ },
+ "xue_wanche": {
+  "nation": "tang",
+  "klass": "noble-general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties — coarse burly face, a flattened once-broken nose, a wild bristly black beard, bulging fierce eyes. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a dark green round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "xue_wanshu": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 47,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties, a cavalry officer — burly square face, a broad flat nose, a short black beard, steady serious eyes. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a deep purple round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "seongchung": {
+  "nation": "baekje",
+  "klass": "noble-civil",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman official of the 7th century, a man in his forties — gaunt sorrowful face, sunken cheeks, sorrowful but steadfast eyes, a thin grey-streaked beard. Costume, historically accurate for 7th-century Baekje: a small black Baekje official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with tiny silver-flower ornaments (eunhwa) on the front, a dark green round-collared Baekje official robe with a purple waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yeomjong": {
+  "nation": "silla",
+  "klass": "general",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla general of the 7th century, a man in his fifties, a scout captain — diamond-shaped face, pale skin, eyebrows with drooping outer ends, sleepy hooded eyes, a broad flat nose, a lopsided mouth, a full grey moustache, a weary resigned look, grey hair. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with small gold ornaments on the front, Silla lamellar shoulder armour of small iron plates laced with red cord over an ivory white robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "beopran": {
+  "nation": "baekje",
+  "klass": "monk",
+  "age": 44,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje Buddhist monk of the 7th century — serene thin monk with a shaved head, gentle half-closed eyes, long earlobes, a faint compassionate smile. Costume, historically accurate for 7th-century Baekje: a shaved head, a grey-brown Buddhist monk robe (kasaya) draped over one shoulder. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "seol_gongjin": {
+  "nation": "silla",
+  "klass": "noble-civil",
+  "age": 48,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman official of the 7th century, a man in his forties — round face, weather-bronzed skin, long sword-like eyebrows, wide-staring eyes, a straight high-bridged nose, a wide generous mouth, a long thin black-and-grey beard reaching the chest, an old pale scar across the left cheek, a calm composed expression, black-and-grey hair. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with a single gold ornament at the top of the front, a deep purple round-collar noble robe with gold trim and a gold belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "su_dingfang": {
+  "skip": true,
+  "nation": "tang",
+  "klass": "general"
+ },
+ "li_daozong": {
+  "nation": "tang",
+  "klass": "noble-general",
+  "age": 50,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties, a cavalry officer — square weather-beaten face, a leather eye patch over the left eye, a short grey-flecked beard, a bold defiant half-smile. Costume, historically accurate for 7th-century Tang China: a Tang iron helmet with a small red plume and a neck guard, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a teal blue round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "niu_jinda": {
+  "nation": "tang",
+  "klass": "general",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his fifties, a cavalry officer — soft full-cheeked face, fair skin, sparse faint eyebrows, large bright eyes, a bulbous nose, thin pressed lips, a small dark mole below the left eye, a stern gaze, black-and-grey hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang mirror-plate armour (mingguangkai) with polished round chest plates and shoulder guards over a deep purple round-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "liu_rengui": {
+  "nation": "tang",
+  "klass": "noble-civil",
+  "age": 50,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang court official of the 7th century, a man in his fifties — long composed face, narrow calm eyes, a neatly combed grey-black beard, the unruffled expression of a strategist. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a deep purple round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "go_yeonsu": {
+  "nation": "goguryeo",
+  "klass": "royal-general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a 38-year-old Goguryeo noble general of the 7th century from the royal Go clan — long oval face, fair skin with fine lines at the eyes, gently drooping phoenix eyes, neatly trimmed thin moustache and a short pointed beard, composed weary gaze of a court veteran, black hair in a topknot. Costume, historically accurate 7th-century Goguryeo: a crimson Goguryeo pointed cap with two upright black pheasant-feather plumes, steel lamellar shoulder armour of small overlapping plates over a dark green robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the cap. No text, no watermark, no border."
+ },
+ "gwilsil_boksin": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 37,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man in his thirties, a scout captain — sharp cunning face, a hooked nose, glittering resolute eyes, a short black beard, a faint scar on the cheekbone. Costume, historically accurate for 7th-century Baekje: a tall softly pointed black Baekje cap (jeolpung) that hugs the topknot, narrower than the head, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a deep purple robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "jeong_cheorip": {
+  "nation": "tang",
+  "klass": "civil",
+  "age": 54,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang official of the 7th century, a man in his fifties — diamond-shaped face, warm tan skin, thin arched eyebrows, sleepy hooded eyes, a long prominent nose, a tight downturned mouth, a full grey moustache, deep vertical frown lines between the brows, a faint knowing smile, grey hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a crimson round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "li_xian": {
+  "nation": "tang",
+  "klass": "royal-civil",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang imperial prince of the 7th century, a man about twenty — very young soft-faced man in his early twenties, gentle round eyes, a faint hesitant smile, clean-shaven. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a crimson round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "godolbi": {
+  "nation": "goguryeo",
+  "klass": "general",
+  "age": 35,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo general of the 7th century, a man in his thirties — round face, fair skin, thick straight black eyebrows, wide-staring eyes, a bulbous nose, thin pressed lips, a long thin black-and-grey beard reaching the chest, a thoughtful far-away look, black-and-grey hair. Costume, historically accurate for 7th-century Goguryeo: a tall Goguryeo spired official cap (jaragwan) with a gold band, narrower than the head, steel lamellar shoulder armour of small overlapping rectangular plates with bronze rivets over a black-brown robe with a white-and-crimson crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "kim_udon": {
+  "nation": "silla",
+  "klass": "noble-civil",
+  "age": 38,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla nobleman official of the 7th century, a man in his thirties — gaunt hollow-cheeked face, pale skin, thin straight eyebrows, sharp single-fold eyes, a broad flat nose, a lopsided mouth, thick black-and-grey whiskers curling past the jawline, a calm composed expression, black-and-grey hair. Costume, historically accurate for 7th-century Silla: a small black Silla official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with a single gold ornament at the top of the front, a deep purple round-collar noble robe with gold trim and a gold belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "byeokon": {
+  "nation": "baekje",
+  "klass": "civil",
+  "age": 52,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje official of the 7th century, a man in his fifties — thin narrow face, dark leathery skin, sparse faint eyebrows, deep-set intense eyes, an aquiline hooked nose, a small pursed mouth, a thin grey moustache, a faint knowing smile, grey hair. Costume, historically accurate for 7th-century Baekje: a small black Baekje official cap shaped like a soft pointed dome, covering only the topknot and narrower than the head, with tiny silver-flower ornaments (eunhwa) on the front, a crimson round-collared Baekje official robe with a blue waist sash. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yeon_namsaeng": {
+  "nation": "neutral",
+  "klass": "noble-general",
+  "age": 20,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a 26-year-old Goguryeo young nobleman-general of the 7th century, eldest son of the most powerful man in the kingdom — handsome long face with a high forehead, pale skin, sharp narrow single-fold eyes with a cool calculating gaze, thin arched eyebrows, straight nose, short trimmed moustache and a small pointed goatee, faint arrogant half-smile, black hair tied in a topknot under the cap. Costume, historically accurate 7th-century Goguryeo: a tall purple Goguryeo spired official cap (jaragwan) with a gold band, steel lamellar shoulder armour of small overlapping plates with gold edging over a deep crimson robe with a crossed collar and a gold-trimmed sash. Square 1:1 composition with a little space above the cap. No text, no watermark, no border."
+ },
+ "guanhun": {
+  "nation": "goguryeo",
+  "klass": "civil",
+  "age": 49,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo official of the 7th century, a man in his forties — square face, warm tan skin, heavy eyebrows knotted in a frown, tired eyes with crow's feet, a long prominent nose, a tight downturned mouth, a full short grey beard, a stern gaze, grey hair. Costume, historically accurate for 7th-century Goguryeo: a tall Goguryeo spired official cap (jaragwan) with a gold band, narrower than the head, a plum purple Goguryeo crossed-collar robe with gold trim at the collar and a wide cloth belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "guo_daifeng": {
+  "nation": "tang",
+  "klass": "civil",
+  "age": 32,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang official of the 7th century, a man in his thirties — oval face, light skin, eyebrows with drooping outer ends, narrow phoenix eyes, a small delicate nose, full lips, a long full black beard reaching the chest, a faint knowing smile, black hair. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a teal blue round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "yang_manchun": {
+  "skip": true,
+  "nation": "goguryeo",
+  "klass": "general"
+ },
+ "shinseong": {
+  "nation": "goguryeo",
+  "klass": "monk",
+  "age": 32,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo Buddhist monk of the 7th century — young gentle monk with a shaved head, smooth pale skin, clear innocent eyes, a soft smile. Costume, historically accurate for 7th-century Goguryeo: a shaved head, a grey-brown Buddhist monk robe (kasaya) draped over one shoulder. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "awa_kunino_miyatsuko_oshi": {
+  "nation": "wa",
+  "klass": "noble-general",
+  "age": 42,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Japanese court noble and general of the 7th century, a man in his forties, an archer captain — long face, dark leathery skin, thick straight black eyebrows, small bead-like dark eyes, an aquiline hooked nose, a small pursed mouth, a scar through the right eyebrow, a faint knowing smile, black hair. Costume, historically accurate for 7th-century Asuka-period Japan: a low iron helmet with a small ridge on top and a short neck guard, a Japanese keiko lamellar cuirass of small iron plates laced with red cord, with wide shoulder straps over a plain crossed-collar robe. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "fang_xuanling": {
+  "nation": "tang",
+  "klass": "noble-civil",
+  "age": 73,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang court official of the 7th century, a man in his early seventies — thin gentle face with deep smile lines, kind tired eyes, white hair and a long white beard. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a deep purple round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "gyebaek": {
+  "skip": true,
+  "nation": "baekje",
+  "klass": "noble-general"
+ },
+ "eumrisul": {
+  "nation": "goguryeo",
+  "klass": "civil",
+  "age": 56,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Goguryeo official of the 7th century, a man in his fifties — thin narrow face, light skin, bushy black eyebrows, deep-set intense eyes, a small delicate nose, full lips, a thin grey moustache, a calm composed expression, grey hair. Costume, historically accurate for 7th-century Goguryeo: a crimson Goguryeo gauze cap (gangnagwan) with two small pheasant-feather plumes, narrower than the head, a black-brown Goguryeo crossed-collar robe with gold trim at the collar and a wide cloth belt. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "ashenasheer": {
+  "nation": "tang",
+  "klass": "noble-general",
+  "age": 43,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang general of the 7th century, a man in his forties, a cavalry officer — hawk-like nose, high weathered cheekbones, narrow steely eyes, a thick black moustache and short beard, sun-tanned skin. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, Tang liangdangkai armour of two lamellar chest and back plates over the shoulders over a crimson round-collar robe, a fur-trimmed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "chukryeong_san": {
+  "nation": "silla",
+  "klass": "general",
+  "age": 41,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Silla general of the 7th century, a man in his forties, a scout captain — square face, pale skin, eyebrows with drooping outer ends, tired eyes with crow's feet, a broad flat nose, a lopsided mouth, a full short black beard, a quietly amused look, black hair. Costume, historically accurate for 7th-century Silla: a black headband tied over a topknot, Silla lamellar shoulder armour of small iron plates laced with red cord over an ivory white robe with a white inner collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "pei_xingjian": {
+  "nation": "tang",
+  "klass": "noble-civil",
+  "age": 33,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: an early Tang court official of the 7th century, a man in his thirties — handsome chiselled face, bright keen eyes, a short black beard, an elegant confident bearing. Costume, historically accurate for 7th-century Tang China: a black soft Tang futou cap with short back tails, a deep purple round-collar robe (yuanlingpao) with narrow sleeves and a black leather belt with bronze buckles. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ },
+ "haesujin": {
+  "nation": "baekje",
+  "klass": "noble-general",
+  "age": 38,
+  "prompt": "Painterly cinematic bust portrait for a historical strategy game: head and shoulders, three-quarter view, centred, looking at the viewer. Style: modern Korean TV sageuk (period drama) concept art painted in an ink-wash and gold-leaf manner — realistic detailed face, loose visible brush strokes, dark charcoal smoke background with a soft warm amber glow behind the figure, dramatic rim light, muted earthy palette of deep crimson, black and ochre. Subject: a Baekje nobleman general of the 7th century, a man in his thirties, a naval commander — broad heavy-jawed face, weather-bronzed skin, long sword-like eyebrows, round almond eyes, a straight high-bridged nose, a wide generous mouth, mutton-chop black sideburns joining a black moustache, a kindly warm expression, black hair. Costume, historically accurate for 7th-century Baekje: a low rounded steel helmet with a silver edge, Baekje lamellar shoulder armour of long rectangular iron plates laced with leather cord over a crimson robe with a crossed collar. Square 1:1 composition with a little space above the head. Headwear stays narrower than the head. No text, no watermark, no border."
+ }
+}

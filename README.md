@@ -6,13 +6,13 @@
 
 - **현대 사극 수묵·금박(Modern Ink & Gold) 비주얼**
   - 칠흑 묵색 바다·금박 해안선·보로노이 세력 영토·유리 옻칠 HUD.
-  - **7세기 고증 검수를 거친 14종 수묵·금박 초상화**(`assets/portraits/`):
-    - 고구려: 백라관·자라관·강라관 조우·고구려 경갑 찰갑 (`bojang`, `yeon_gaesomun`, `yang_manchun`)
-    - 백제: 오라관 은화·자대수·절풍 은화관·백제 찰갑 (`uija`, `gyebaek`)
-    - 신라·가야: 출자형 신라 금관·비취 곡옥·진골 자색 공복·종장판 철투구·화랑 말액 (`seondeok`, `kim_chunchu`, `kim_yusin`, `hwarang_youth`)
-    - 당: 초기 당 염립본 《보련도》 연각복두·원령포·명광갑 (`taizong`, `su_dingfang`)
-    - 왜(아스카): 7세기 아스카 궁정복·관위 12계 자색 관·괘갑 (`kogyoku`, `nakanooe`)
-    - 말갈·거란·재야: 피모관·가죽 찰갑 (`neutral_chief`)
+  - **인물마다 다른 수묵·금박 초상화 146종**(`assets/portraits/` — 두 시나리오의 모든 인물): 어떤 두 사람도 같은 그림을 쓰지 않습니다. 화풍·구도·배경은 하나로 두고, 나라·신분의 7세기 옷차림과 얼굴(나이·얼굴형·눈썹·눈·수염·흉터·표정)을 인물마다 다르게 그렸습니다. 만든 법은 아래 [초상화](#초상화-인물마다-다른-얼굴)에 있습니다.
+    - 고구려: 백라관·자라관·청라관·강라관 조우, 고구려 경갑 찰갑
+    - 백제: 오라관 은화·자대수·절풍 은화관, 백제 찰갑
+    - 신라·가야: 출자형 신라 금관·비취 곡옥·진골 자색 공복·종장판 철투구·화랑 말액
+    - 당: 초기 당 연각복두·원령포·명광갑 (품계에 따른 자·비·녹·청)
+    - 왜(아스카): 7세기 아스카 궁정복·관위 12계 관·괘갑
+    - 말갈·거란·부여: 피모관·가죽 찰갑. 승려는 삭발에 가사
 - **회화 아트 전략 지도 (`src/ui/map.js`)**
   - 수묵 산수 **바다·육지 텍스처** 위에 금박 해안선·보로노이 세력 영토, **나라별 성 미니어처 16종**과 **산·숲 부조**를 7세기 동아시아 지형(울릉도 **우산**·**독도(獨島)**, 대가야, 서일본 포함 41개 도시)에 얹었습니다.
   - **성 그림은 나라마다 그 나라의 7세기 축성 방식**을 따릅니다(`assets/web/sprites/city-<나라>-<종류>.webp`, 종류는 수도·산성·성읍). 고구려는 화강암 **석축**(산성은 능선을 따라 쌓고 성문에 단층 문루), 백제는 목책을 얹은 **토축**, 신라는 수도가 초승달 토성 **월성**이고 산성은 할석 석축에 **옹성**, 당은 **판축** 성벽과 문루, 왜는 **목책**과 기와 올린 흙담(산성은 백제인이 가르친 토루 산성), 재야는 목책입니다. 어느 나라에도 다층 누각은 없고 다층 문루는 당에만 있습니다. 방어가 500 이상인 도시가 산성 그림을 쓰고, 항구는 그 나라 성읍 그림을 씁니다.
@@ -73,6 +73,16 @@
   - 2개 역사 시나리오: **645년 안시성 전투**, **660년 나당연합**.
   - `localStorage` 4개 수동 슬롯 + 자동 저장 슬롯 + `.json` 파일 내보내기/불러오기.
 
+## 초상화 (인물마다 다른 얼굴)
+
+두 시나리오의 인물 146명이 저마다 다른 그림을 씁니다. `assets/portraits/<아이디>.jpg`(원본)를 `tools/prep_assets.py … portrait:`로 384px WebP로 줄여 `assets/web/portraits/<아이디>.webp`로 올리고, `src/ui/portrait.js`가 `src/data/portraits.js`의 목록으로 찾습니다. 어떤 두 인물도 같은 그림을 쓰지 않는다는 것은 테스트(`test/portraits.test.js`)로 지킵니다.
+
+- **두고**: 화풍(수묵·금박 회화)·구도(가슴까지, 정면)·배경(먹색 연기와 금빛)은 모든 인물이 같습니다.
+- **달라지는 것**: 나라·신분의 7세기 옷차림(`src/data/ranks.js`의 기록과 같은 준거)과 얼굴 — 나이는 출생연도에서, 얼굴형·피부·눈썹·눈·코·입·수염·흉터·표정은 고르게 돌아가며 나눕니다. 같은 가문(연씨·부여 왕자들·소가씨…)은 얼굴형과 코를 공유하고, 유명 인물은 일대기에 맞춘 얼굴입니다(이도종의 안대, 이적의 염소수염, 승려의 삭발). 문관·무관은 능력치로 가르지만, 일대기에 직업이 적힌 인물(항구 관료, 상인 출신 관리, 장수)은 일대기를 따릅니다.
+- **만드는 법**: `node tools/gen_portrait_prompts.mjs`가 인물마다 그림 문구를 만들어 `tools/portrait_prompts.json`에 남깁니다. 새 인물을 더하면 이 도구를 다시 돌리고, 그 문구로 그림을 그려 `assets/portraits/<아이디>.jpg`로 넣은 뒤 `python3 -I tools/prep_assets.py assets assets/web portrait:`을 돌리면 됩니다.
+- **그림 도구의 한계**: 참고 그림을 함께 넘기면 화풍만이 아니라 얼굴까지 복사되어 모두가 같은 얼굴이 됩니다. 그래서 참고 그림 없이 문구만으로 그립니다. 또 "한국 사극"이라면 챙 넓은 갓을 그리기 쉬워서, 머리에 쓴 것이 머리보다 좁고 정수리만 덮는다고 긍정해 적습니다("갓은 안 됨"처럼 부정하면 오히려 그립니다). 그래도 걸리는 그림은 `python3 -I tools/contact_sheet.py <출력.jpg> <칸px> <그림…>`으로 한 장에 모아 검수하여 다시 그렸습니다. 검수를 통과한 그림은 그 뒤에 문구를 다듬어도 다시 그리지 않았으므로, 지금의 문구로 다시 그리면 모자 모양 정도가 조금 다르게 나올 수 있습니다.
+- 처음 14장(왕·주요 인물 12장과 뒷받침 2장)의 원본은 2048px, 그 뒤로 그린 134장은 1024px입니다. 화면에는 최대 114px 너비로만 쓰입니다.
+
 ## 실행 방법
 
 Node.js(18+)만 있으면 별도 빌드나 패키지 설치 없이 바로 실행됩니다.
@@ -125,7 +135,7 @@ npm test           # node --test test/*.test.js
 │   └── layout.css           # PC·모바일(세로·가로) 반응형 레이아웃, 전략 지도·전술 전투 화면
 ├── assets/                  # 생성한 그림 원본 (통째로·등비율로만 화면에 올린다)
 │   ├── hero-bg.jpg          # 타이틀 배경 일러스트 (실행 때는 assets/web/hero-bg.webp)
-│   ├── portraits/*.jpg      # 7세기 고증 수묵·금박 초상화 14종 (원본)
+│   ├── portraits/*.jpg      # 인물별 수묵·금박 초상화 146종 + 뒷받침 2종 (원본 2048px·1024px)
 │   ├── map/                 # 바다·육지 산수 텍스처
 │   ├── sprites/             # 나라별 성 미니어처 원본 16종, 산·숲 부조, 전장 데칼(나무·바위·풀), 마을·전답·어촌·사찰·봉수대·관문
 │   ├── tiles/               # 전장 지면·물·돌바닥·성벽·널판
@@ -135,11 +145,12 @@ npm test           # node --test test/*.test.js
 │   ├── prep_assets.py       # 원본 → WebP 변환, 검은 바탕 → 투명 처리 (python3 -I tools/prep_assets.py assets assets/web [그룹], 그룹: map: sprite: city: village: portrait: tile: decal: unit: hero:)
 │   ├── build_land.py        # 실제 해안선(Natural Earth 10m) → 지도 외곽선 (python3 -I tools/build_land.py <ne_10m_land.geojson> src/data/landOutline.js)
 │   ├── make_land_detail.py  # 육지 위의 가는 결 타일 (python3 -I tools/make_land_detail.py assets/web/map/land-detail.webp)
+│   ├── gen_portrait_prompts.mjs # 인물별 초상화의 그림 문구와 목록 만들기 (node tools/gen_portrait_prompts.mjs → tools/portrait_prompts.json, src/data/portraits.js)
 │   └── make_favicon.py      # 탭 아이콘 그리기 (python3 -I tools/make_favicon.py favicon.png 64)
 ├── src/
 │   ├── core/                # 결정론적 RNG, 포맷·조사(resolveJosa) 유틸
-│   ├── data/                # 41개 도시(울릉도·독도 포함), 경로, 지형, 실제 해안선(landOutline.js), 마을 정거장(settlements), 세력, 장수, 관등·골품, 보물, 진형, 공성 병기, 고유 전법, 국책, 대업(objectives), 인물 관계(ties), 가문(houses), 장수의 말(lines), 시나리오
+│   ├── data/                # 41개 도시(울릉도·독도 포함), 경로, 지형, 실제 해안선(landOutline.js), 마을 정거장(settlements), 세력, 장수, 관등·골품, 보물, 진형, 공성 병기, 고유 전법, 국책, 대업(objectives), 인물 관계(ties), 가문(houses), 장수의 말(lines), 인물별 초상화 목록(portraits), 시나리오
 │   ├── engine/              # state, commands, orders(명령 접수와 턴 종료 실행), delegate(태수 위임), policy(국책), season, supply(보급선), intel(첩보·밀정 보고), field(원맵 야전·대기), war·battlekit(전술 전투), objectives(대업), events(역사·선택형 사건), growth(성장), ties(인물 관계), houses(가문), briefing(모사의 아뢸), ai, turn, save
 │   └── ui/                  # app, map(전략 지도·전도), mapField(대기), battle(전술 전투), assets, portrait, panels, commandModal, policyModal(국책), modals(도움말·대업·사건·성장·엔딩·전리품·성을 잃음·결산), popups(명령 결과), turnFx(턴 연출·계절 빛), orderCard(명령 접수 카드), court(조정), voices(임금의 한마디), deltas(지난달 변화)
-└── test/                    # data, engine, orders, battle, field, intel, policy, season, delegate, choice, objectives, growth, ties, houses, spoils(전리품·성을 잃음), briefing(모사의 아뢸), lines(장수의 말), deltas(지난달 변화), sim, util 테스트 (205개)
+└── test/                    # data, engine, orders, battle, field, intel, policy, season, delegate, choice, objectives, growth, ties, houses, spoils(전리품·성을 잃음), briefing(모사의 아뢸), lines(장수의 말), deltas(지난달 변화), portraits(인물별 초상화), sim, util 테스트 (208개)
 ```

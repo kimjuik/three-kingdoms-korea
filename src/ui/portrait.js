@@ -1,62 +1,21 @@
 // 방향 A(수묵·금박) 고증 일러스트 초상화 + 관등별 공복 SVG 견본
+// 인물마다 다른 초상화: 모든 인물이 저마다 assets/web/portraits/<아이디>.webp 를 쓴다 (tools/gen_portrait_prompts.mjs 참고)
 import { hashString } from '../core/rng.js';
 import { rankOf } from '../engine/state.js';
 import { FACTIONS } from '../data/factions.js';
 import { RANKS } from '../data/ranks.js';
+import { INDIVIDUAL_PORTRAITS } from '../data/portraits.js';
 
+/** 여성 인물 */
 const FEMALE_IDS = new Set([
-  'seondeok', 'jindeok', 'kogyoku', 'myeonghwa', 'seolhwa', 'yeongrang',
+  'seondeok', 'jindeok', 'kogyoku', 'myunghwa', 'munhui', 'okchun', 'seolhwa', 'yeongrang',
 ]);
 
-/** 7세기 고증 검수를 통과한 수묵·금박 일러스트 초상화 매핑 */
-const HERO_PORTRAITS = {
-  // 고구려
-  bojang: 'assets/web/portraits/bojang.webp',
-  yeon_gaesomun: 'assets/web/portraits/yeon_gaesomun.webp',
-  yeon_namsaeng: 'assets/web/portraits/yeon_gaesomun.webp',
-  yeon_namgeon: 'assets/web/portraits/yeon_gaesomun.webp',
-  yang_manchun: 'assets/web/portraits/yang_manchun.webp',
-  go_yeonsu: 'assets/web/portraits/yang_manchun.webp',
-  go_hyejin: 'assets/web/portraits/yang_manchun.webp',
-  // 백제
-  uija: 'assets/web/portraits/uija.webp',
-  buyeo_pung: 'assets/web/portraits/uija.webp',
-  gyebaek: 'assets/web/portraits/gyebaek.webp',
-  heukchi_sangji: 'assets/web/portraits/gyebaek.webp',
-  boksin: 'assets/web/portraits/gyebaek.webp',
-  seongchung: 'assets/web/portraits/uija.webp',
-  heungsu: 'assets/web/portraits/uija.webp',
-  // 신라·가야
-  seondeok: 'assets/web/portraits/seondeok.webp',
-  jindeok: 'assets/web/portraits/seondeok.webp',
-  kim_chunchu: 'assets/web/portraits/kim_chunchu.webp',
-  kim_beopmin: 'assets/web/portraits/kim_chunchu.webp',
-  kim_yusin: 'assets/web/portraits/kim_yusin.webp',
-  kim_inmun: 'assets/web/portraits/kim_chunchu.webp',
-  gwanchang: 'assets/web/portraits/hwarang_youth.webp',
-  ban_gul: 'assets/web/portraits/hwarang_youth.webp',
-  kim_pumil: 'assets/web/portraits/kim_yusin.webp',
-  bidam: 'assets/web/portraits/kim_yusin.webp',
-  // 당
-  taizong: 'assets/web/portraits/taizong.webp',
-  gaozong: 'assets/web/portraits/taizong.webp',
-  li_ji: 'assets/web/portraits/su_dingfang.webp',
-  su_dingfang: 'assets/web/portraits/su_dingfang.webp',
-  xue_rengui: 'assets/web/portraits/su_dingfang.webp',
-  liu_renyuan: 'assets/web/portraits/su_dingfang.webp',
-  liu_rengui: 'assets/web/portraits/su_dingfang.webp',
-  // 왜 (아스카)
-  kogyoku: 'assets/web/portraits/kogyoku.webp',
-  kotoku: 'assets/web/portraits/nakanooe.webp',
-  nakanooe: 'assets/web/portraits/nakanooe.webp',
-  nakatomi_kamatari: 'assets/web/portraits/nakanooe.webp',
-  abe_hirafu: 'assets/web/portraits/nakanooe.webp',
-  kamitsukeno: 'assets/web/portraits/nakanooe.webp',
-};
+const portraitPath = (id) => `assets/web/portraits/${id}.webp`;
 
-/** 일반 장수용 세력·계급·문무 아키타입 고증 초상화 */
+/** 목록에 없는 인물의 뒷받침 — 세력·계급·문무 아키타입 초상화 */
 export function portraitImageFor(state, officer, factionOverride) {
-  if (officer && HERO_PORTRAITS[officer.id]) return HERO_PORTRAITS[officer.id];
+  if (officer && INDIVIDUAL_PORTRAITS.has(officer.id)) return portraitPath(officer.id);
   const fid = factionOverride || (officer && officer.faction) || 'neutral';
   const isFemale = officer ? FEMALE_IDS.has(officer.id) : false;
   const isRuler = officer && state?.factions?.[fid]?.ruler === officer.id;
