@@ -5,7 +5,7 @@ import { DIFFICULTIES, TROOP_TYPES } from '../data/constants.js';
 import { CITIES } from '../data/cities.js';
 import { createGame, citiesOf, officersOfFaction, getOfficer, idleOfficers } from '../engine/state.js';
 import { endTurn, stepTurn, takeNews } from '../engine/turn.js';
-import { finishBattle, playerSide } from '../engine/war.js';
+import { finishBattle, playerSide, continueCampaign } from '../engine/war.js';
 import {
   MAP_GRAPH, allArmies, armiesOfFaction, moveFieldArmy, enterFriendlyCity,
   attackFieldArmy, selfFieldTactic, fieldDuel, siegeCityOnMap, nodeDistance, armyAttackRange,
@@ -17,12 +17,17 @@ import { StrategyMap } from './map.js';
 import { renderCityTab, renderOfficersTab, renderFactionsTab, renderLogTab } from './panels.js';
 import { openCommandModal } from './commandModal.js';
 import { cancelOrder, takeResults } from '../engine/orders.js';
+import { setDelegate } from '../engine/delegate.js';
+import { policyOf, activePolicies, seasonName } from '../engine/policy.js';
+import { seasonNotes } from '../engine/season.js';
+import { currentObjective, objectiveList } from '../engine/objectives.js';
+import { openPolicyModal } from './policyModal.js';
 import { showResultPopups, clearResultPopups } from './popups.js';
 import { spyOriginFor, SPY_COST } from '../engine/intel.js';
 import { BattleView } from './battle.js';
 import {
   openOfficerModal, openTurnReportModal, openDecisionModal, openPrisonersModal,
-  openSaveModal, openHelpModal, openEndingModal, openDuelModal,
+  openSaveModal, openHelpModal, openEndingModal, openDuelModal, openChoiceModal, openObjectivesModal, openGrowthModal,
 } from './modals.js';
 
 const appRoot = /** @type {HTMLElement} */ (document.getElementById('app'));
@@ -183,7 +188,7 @@ function renderTitle() {
       faction: ui.setup.faction,
       difficulty: ui.setup.difficulty,
     });
-    enterMainGame(state);
+    enterMainGame(state, { fresh: true });
   });
 
   const cont = appRoot.querySelector('[data-continue]');
@@ -205,10 +210,12 @@ function renderTitle() {
 }
 
 // ───────────────────────── 메인 전략 화면 (원맵 지휘) ─────────────────────────
-function enterMainGame(state) {
+function enterMainGame(state, opts = {}) {
   const s = state;
   ui.state = state;
   ui.screen = 'main';
+  // 새로 시작한 게임은 먼저 세 대업을 보여 준다
+  ui.introObjectives = !!opts.fresh;
   ui.selectedCity = defaultHomeCity(state);
   ui.selectedArmyId = null;
   ui.fieldMode = null;
@@ -228,6 +235,8 @@ function mountMainShell() {
     <header class="topbar">
       <div class="topbar-left">
         <span class="date-pill" data-hud-date></span>
+        <button type="button" class="policy-chip" data-nav-policy title="계절마다 두 가지까지 세우는 국책"></button>
+        <button type="button" class="policy-chip objective-chip" data-nav-objective title="시나리오의 세 대업"></button>
         <span class="player-pill" data-hud-player></span>
         <span class="summary-stats" data-hud-stats></span>
       </div>
@@ -327,6 +336,30 @@ function mountMainShell() {
     renderTitle();
   }));
   appRoot.querySelectorAll('[data-end-turn]').forEach((el) => el.addEventListener('click', handleEndTurn));
+  appRoot.querySelectorAll('[data-nav-policy]').forEach((el) => el.addEventListener('click', () => openPolicy()));
+  appRoot.querySelectorAll('[data-nav-objective]').forEach((el) => el.addEventListener('click', () => {
+    if (ui.state && ui.screen === 'main') openObjectivesModal(modalRoot, ui.state, closeModal);
+  }));
+}
+
+/** 국책 창을 연다 */
+function openPolicy() {
+  if (!ui.state || ui.screen !== 'main') return;
+  openPolicyModal(modalRoot, ui.state, { onToast: toast, onClose: () => syncMainView() });
+}
+
+/** 새 계절에 아직 국책을 고르지 않았으면 국책 창을 연다. 다른 창이나 결과 팝업이 떠 있으면 열지 않는다 */
+function maybeOpenPolicy(after) {
+  const s = ui.state;
+  if (!s || !s.player || ui.screen !== 'main' || modalRoot.innerHTML || document.querySelector('.result-pop')) return false;
+  if (!policyOf(s, s.player).open) return false;
+  return openPolicyModal(modalRoot, s, { onToast: toast, onClose: () => { syncMainView(); after?.(); } });
+}
+
+/** 사람의 결정을 기다리는 일(전투·결정·컴퓨터 차례·엔딩)이 있는가 */
+function hooksPending(s) {
+  return !!s.ending || s.pending.decisions.length > 0 || s.pending.stage === 'ai'
+    || (s.pending.battles || []).some((b) => b.phase === 'active' && playerSide(s, b));
 }
 
 // ───────────────────────── 원맵 부대 직접 조작 핸들러 ─────────────────────────
@@ -590,7 +623,32 @@ function syncMainView() {
   const myIdle = myCities.reduce((a, c) => a + idleOfficers(s, c.id).length, 0);
   const fieldCount = armiesOfFaction(s, s.player).length;
 
-  appRoot.querySelector('[data-hud-date]').textContent = `${s.turn.year}년 ${s.turn.month}월`;
+  const notes = seasonNotes(s);
+  const dateEl = /** @type {HTMLElement} */ (appRoot.querySelector('[data-hud-date]'));
+  dateEl.innerHTML = `${s.turn.year}년 ${s.turn.month}월 <span class="season-mark">· ${esc(seasonName(s))}${notes.map((n) => ` <span class="sn">${esc(n.text)}</span>`).join('')}</span>`;
+  dateEl.title = notes.map((n) => `${n.text} — ${n.desc}`).join('\n');
+  // 국책 표시: 이번 계절에 고른 국책. 아직 고르지 않았으면 금빛으로 두드러진다
+  const chip = /** @type {HTMLElement} */ (appRoot.querySelector('[data-nav-policy]'));
+  if (chip) {
+    const pinfo = s.player ? policyOf(s, s.player) : null;
+    const active = s.player ? activePolicies(s, s.player) : [];
+    const names = active.map((p) => p.name);
+    chip.title = s.player ? (names.length ? `이번 계절의 국책\n${active.map((p) => `${p.name}: ${p.good} / ${p.bad}`).join('\n')}` : '아직 이번 계절의 국책을 고르지 않았습니다') : '';
+    chip.style.display = s.player ? '' : 'none';
+    chip.classList.toggle('alert', !!pinfo?.open);
+    chip.innerHTML = `<span>국책${pinfo?.open ? ' !' : ''}</span><span class="pc-names">${names.length ? esc(names.join(' · ')) : pinfo?.open ? '고르기' : '없음'}</span>`;
+  }
+  // 대업 표시: 지금 하는 대업의 제목과 진척. 다 이루었으면 완료
+  const ochip = /** @type {HTMLElement} */ (appRoot.querySelector('[data-nav-objective]'));
+  if (ochip) {
+    const cur = s.player ? currentObjective(s) : null;
+    const has = s.player ? objectiveList(s).length > 0 : false;
+    ochip.style.display = has ? '' : 'none';
+    ochip.title = cur ? `대업 ${cur.index + 1}/${cur.total} — ${cur.def.title}\n${cur.def.text}` : '세 대업을 모두 이루었다. 남은 것은 승리뿐이다.';
+    const prog = cur && cur.max ? ` <b>${cur.cur}/${cur.max}${esc(cur.unit)}</b>` : '';
+    ochip.innerHTML = cur ? `<span>대업 ${cur.index + 1}</span><span class="pc-names">${esc(cur.def.title)}${prog}</span>` : '<span>大業</span><span class="pc-names">완료</span>';
+    ochip.classList.toggle('alert', !!cur && cur.done);
+  }
   appRoot.querySelector('[data-hud-player]').innerHTML = `<span class="faction-dot" style="background:${f.color}"></span><strong>${esc(f.name)}</strong>`;
   appRoot.querySelector('[data-hud-stats]').innerHTML = `
     <span>성 <b>${myCities.length}</b></span>
@@ -676,6 +734,14 @@ function syncSidePanel() {
     syncMainView();
   }));
 
+  // 태수 위임 방침: 직접 지휘 / 내정 우선 / 군사 우선 / 균형
+  const deleg = body.querySelector('[data-delegate]');
+  if (deleg) deleg.addEventListener('change', () => {
+    const res = setDelegate(ui.state, deleg.getAttribute('data-delegate'), /** @type {HTMLSelectElement} */ (deleg).value);
+    toast(res.ok ? (res.msgs?.[0] || '') : res.reason || '위임할 수 없습니다.', res.ok ? (res.tone === 'good' ? 'good' : 'neutral') : 'bad');
+    syncMainView();
+  });
+
   // 남의 성 패널의 "밀정 보내기": 목표와 이웃한 아군 성(없으면 행동할 장수가 가장 많은 아군 성)에서 보낸다
   body.querySelectorAll('[data-spy-city]').forEach((el) => el.addEventListener('click', () => {
     const target = el.getAttribute('data-spy-city');
@@ -757,10 +823,6 @@ function advanceTurnPipeline() {
     if (r.type === 'done' || r.type === 'idle') {
       if (s.settings?.autosave) saveToSlot(AUTOSAVE_SLOT, s);
       syncMainView();
-      if (s.ending) {
-        openEndingModal(modalRoot, s, () => { closeModal(); ui.screen = 'title'; renderTitle(); });
-        return;
-      }
       const news = takeNews(s);
       const report = s.pending.report || [];
       // 천하 소식 창을 먼저 보여 주고, 닫으면 지난달 명령 결과가 작은 팝업으로 차례로 뜬다
@@ -769,27 +831,41 @@ function advanceTurnPipeline() {
         if (news.length || report.length) {
           openTurnReportModal(modalRoot, s, report, news, () => {
             closeModal();
-            playOrderResults();
-            checkPendingHooks();
+            // 새 계절이면 먼저 국책을 고르고, 창이 닫히면 지난달 명령 결과가 뜬다.
+            // 기다리는 결정(성장·선택형 사건)이 있으면 결과 팝업을 먼저 다 보여 주고 그 뒤에 결정 창을 연다 (창이 열리면 팝업이 가려 보이지 않는다)
+            if (hooksPending(s) || !maybeOpenPolicy(() => { playOrderResults(); checkPendingHooks(); })) {
+              const decide = () => checkPendingHooks();
+              if (!playOrderResults(decide)) decide();
+            }
           });
         } else {
-          if (!playOrderResults()) toast(`${s.turn.year}년 ${s.turn.month}월이 되었습니다.`);
-          checkPendingHooks();
+          if (!playOrderResults(() => checkPendingHooks())) {
+            toast(`${s.turn.year}년 ${s.turn.month}월이 되었습니다.`);
+            checkPendingHooks();
+          }
         }
       };
+      if (s.ending) {
+        // 단계별 승리: 대업을 이어가기로 하면 그달의 전과와 명령 결과를 이어서 보여 준다
+        openEndingModal(modalRoot, s, backToTitle, () => { continueAfterVictory(); showReport(); });
+        return;
+      }
       playFieldReportFx(report, showReport);
       return;
     }
   }
 }
 
-/** 지난달에 접수한 명령의 결과를 작은 팝업으로 보여 준다. 한 번 보여 주면 결과는 비운다 */
-function playOrderResults() {
+/**
+ * 지난달에 접수한 명령의 결과를 작은 팝업으로 보여 준다. 한 번 보여 주면 결과는 비운다
+ * @param {() => void} [onDone] 팝업이 다 사라진 뒤에 할 일 (결과가 없으면 부르지 않는다)
+ */
+function playOrderResults(onDone) {
   const s = ui.state;
   if (!s || ui.screen !== 'main') return false;
   const results = takeResults(s);
   if (!results.length) return false;
-  showResultPopups(s, results);
+  showResultPopups(s, results, onDone);
   return true;
 }
 
@@ -839,16 +915,36 @@ function enterBattle(battle) {
   });
 }
 
+/** 엔딩 창을 닫고 타이틀로 돌아간다 */
+function backToTitle() {
+  closeModal();
+  ui.screen = 'title';
+  renderTitle();
+}
+
+/** 단계별 승리 뒤 대업을 이어간다. 마지막 대업이면 (이어갈 것이 없어) 그냥 창만 닫는다 */
+function continueAfterVictory() {
+  const s = ui.state;
+  if (!continueCampaign(s)) return;
+  closeModal();
+  syncMainView();
+}
+
 function checkPendingHooks() {
   const s = ui.state;
   if (!s || ui.screen !== 'main') return;
   if (s.ending) {
-    openEndingModal(modalRoot, s, () => { closeModal(); ui.screen = 'title'; renderTitle(); });
+    openEndingModal(modalRoot, s, backToTitle, () => { continueAfterVictory(); checkPendingHooks(); });
     return;
   }
   const activeBattle = (s.pending.battles || []).find((b) => b.phase === 'active' && playerSide(s, b));
   if (activeBattle) {
     enterBattle(activeBattle);
+    return;
+  }
+  if (ui.introObjectives && objectiveList(s).length) {
+    ui.introObjectives = false;
+    openObjectivesModal(modalRoot, s, () => { closeModal(); checkPendingHooks(); });
     return;
   }
   if (s.pending.decisions && s.pending.decisions.length) {
@@ -862,17 +958,22 @@ function checkPendingHooks() {
       }, toast);
       return;
     }
-    openDecisionModal(modalRoot, s, d, () => {
+    const after = () => {
       closeModal();
       syncMainView();
       if (s.pending.stage === 'ai') advanceTurnPipeline();
       else checkPendingHooks();
-    });
+    };
+    if (d.type === 'choice') openChoiceModal(modalRoot, s, d, after);
+    else if (d.type === 'growth') openGrowthModal(modalRoot, s, d, after);
+    else openDecisionModal(modalRoot, s, d, after);
     return;
   }
   if (s.pending.stage === 'ai') {
     advanceTurnPipeline();
+    return;
   }
+  maybeOpenPolicy();
 }
 
 // 키보드 단축키 (ESC로 모달 또는 원맵 부대 모드 해제)

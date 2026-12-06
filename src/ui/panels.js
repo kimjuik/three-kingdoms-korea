@@ -5,6 +5,13 @@ import { STAT_KEYS, STAT_NAMES, TRAITS, TROOP_TYPES, ELITE_TYPES } from '../data
 import { ITEMS } from '../data/items.js';
 import { CMD_CATEGORIES, COMMAND_LIST, commandAvailable } from '../engine/commands.js';
 import { ordersOf, orderOfOfficer, describeOrder } from '../engine/orders.js';
+import { DELEGATE_POLICIES, DELEGATE_IDS, delegatePolicy } from '../engine/delegate.js';
+import { knownPolicies } from '../engine/intel.js';
+import { seasonName } from '../engine/policy.js';
+import { seasonNotes } from '../engine/season.js';
+import { supplyOf, supplyLabel } from '../engine/supply.js';
+import { wallInfo } from '../engine/battlekit.js';
+import { GEAR, GEAR_IDS } from '../data/gear.js';
 import {
   getCity, getOfficer, stat, officersInCity, roninInCity, idleOfficers, citiesOf,
   officersOfFaction, relation, atWar, allied, factionPower, troopCap, commandCap,
@@ -12,6 +19,8 @@ import {
 } from '../engine/state.js';
 import { allArmies, nodeDistance, isOnField, isFieldEnemy } from '../engine/field.js';
 import { cityIntel, intelOfficers, officerSiteKnown, loyaltyKnown, INTEL_MONTHS } from '../engine/intel.js';
+import { tiesOf } from '../engine/ties.js';
+import { houseOf, houseList, favorOf, favorLabel, FAVOR_LOW, FAVOR_HIGH } from '../engine/houses.js';
 import { esc, fmtNum, fmtMan } from '../core/util.js';
 import { renderPortrait } from './portrait.js';
 
@@ -65,6 +74,31 @@ export function renderOfficerRow(state, o, opts = {}) {
   </div>`;
 }
 
+/** 아군 성의 보급 상태와 이 달의 계절 사정 */
+function seasonSupplyHtml(state, cityId) {
+  const c = getCity(state, cityId);
+  const sup = supplyOf(state, cityId);
+  const lb = supplyLabel(sup);
+  const cls = lb.cls === 'good' ? 'good' : lb.cls === 'warn' ? 'warn' : 'bad';
+  const notes = seasonNotes(state);
+  const tags = notes.map((n) => `<span class="tag ${n.tone === 'good' ? 'good' : 'bad'}" title="${esc(n.desc)}" style="padding:0 6px">${esc(n.text)}</span>`).join(' ');
+  // 성벽 등급(방어치로 정해진다)과 성에 쌓아 둔 공성 병기
+  const wall = wallInfo(c.defense);
+  const stock = c.gear || {};
+  const gears = GEAR_IDS.filter((id) => stock[id] > 0).map((id) => `<span class="tag gold" style="padding:0 6px" title="${esc(GEAR[id].desc)}">${esc(GEAR[id].hanja)} ${esc(GEAR[id].name)} ${stock[id]}</span>`).join(' ');
+  const wcls = wall.tier >= 4 ? 'bad' : wall.tier === 3 ? 'warn' : 'good';
+  return `<div class="card" style="margin-bottom:6px;font-size:12px">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+      <span title="${esc(wall.desc)} · 방어치가 오르면 등급이 오른다">성벽 <strong class="text-${wcls}">${esc(wall.name)}</strong> <span class="muted">${esc(wall.hanja)} · 방어 ${Math.round(c.defense)}</span></span>
+      <span>${gears || '<span class="muted">병기 없음 — [군사 › 병기]</span>'}</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+      <span title="${esc(lb.desc)}"><strong class="text-${cls}">${lb.name}</strong>${sup.cut ? '' : ` <span class="muted">(수도에서 ${sup.dist}칸)</span>`}</span>
+      <span><span class="muted">${esc(seasonName(state))}</span>${tags ? ` · ${tags}` : ' <span class="muted">— 평범한 달</span>'}</span>
+    </div>
+  </div>`;
+}
+
 /** 도시 탭 */
 export function renderCityTab(state, cityId, cmdCat) {
   const c = getCity(state, cityId);
@@ -84,6 +118,10 @@ export function renderCityTab(state, cityId, cmdCat) {
   const portTag = def.port ? `<span class="tag">항구</span>` : '';
   const capTag = FACTIONS[c.owner]?.capital === cityId ? `<span class="seal-badge">수도</span>` : '';
   const gateTag = c.gateBroken ? `<span class="tag bad">성문 내응</span>` : '';
+  // 태수 위임: 직접 지휘가 아니면 행동이 남은 장수를 태수가 방침대로 움직인다
+  const policy = delegatePolicy(state, cityId);
+  const delegated = isMine && policy.id !== 'off';
+  const delegateTag = delegated ? `<span class="tag gold">위임 · ${esc(policy.name)}</span>` : '';
 
   const adjHtml = [
     ...info.adjacent.map((id) => {
@@ -179,7 +217,9 @@ export function renderCityTab(state, cityId, cmdCat) {
         <strong class="serif">명령 내리기</strong>
         <span class="muted" style="font-size:12px">행동 가능 장수 ${idle.length} / ${staff.length}명</span>
       </div>
-      <div class="muted" style="font-size:11.5px;margin-bottom:7px">내정·훈련·징병·계략·외교 등은 턴 종료 때 실행되고 결과가 팝업으로 뜹니다. 가끔 행운이 따라 대성공합니다.</div>
+      <div class="muted" style="font-size:11.5px;margin-bottom:7px">${delegated
+        ? '이 성은 태수에게 맡겨져 있습니다. 직접 내리지 않은 장수는 턴 종료에 방침대로 움직이고, 위임된 일에는 행운이 따르지 않습니다.'
+        : '내정·훈련·징병·계략·외교 등은 턴 종료 때 실행되고 결과가 팝업으로 뜹니다. 가끔 행운이 따라 대성공합니다.'}</div>
       <div class="cmd-cats">${catBtns}</div>
       <div class="cmd-list">${cmdBtns}</div>
     `;
@@ -204,7 +244,7 @@ export function renderCityTab(state, cityId, cmdCat) {
           <strong>${esc(f.name)}</strong> · ${esc(def.modern)}
         </div>
       </div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${capTag}${portTag}${specTag}${gateTag}</div>
+      <div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">${capTag}${portTag}${specTag}${gateTag}${delegateTag}</div>
     </div>
     <p style="margin:0 0 8px;font-size:12px;color:var(--ink-soft)">${esc(def.desc)}</p>
     ${k.intel === 'unknown' ? `
@@ -216,6 +256,7 @@ export function renderCityTab(state, cityId, cmdCat) {
       <div class="card intel-card">
         <div><strong>밀정 보고</strong> · ${k.age === 0 ? '이번 달' : `${k.age}개월 전`}에 잡힌 정보입니다.</div>
         <div class="muted" style="margin-top:3px">숫자는 그때의 기록이며 ${INTEL_MONTHS}개월이 지나면 더는 볼 수 없습니다.</div>
+        ${k.policies?.length ? `<div style="margin-top:3px;font-size:12px">그 나라의 국책: <b>${k.policies.map((x) => esc(x)).join(' · ')}</b></div>` : ''}
         <button type="button" class="btn-sm" style="margin-top:7px" data-spy-city="${cityId}">다시 밀정 보내기</button>
       </div>` : ''}
 
@@ -234,6 +275,18 @@ export function renderCityTab(state, cityId, cmdCat) {
       <div class="officer-portrait" style="width:36px;height:36px">${renderPortrait(state, gov, { size: 36 })}</div>
       <div style="font-size:12px"><span class="muted">태수</span> <strong>${esc(gov.name)}</strong> (${esc(rankOf(state, gov)?.name || '')}) · 정치 ${stat(state, gov, 'pol')}</div>
     </div>` : ''}
+
+    ${isMine ? `<div class="card" style="margin-bottom:6px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <strong style="font-size:12px">태수 위임</strong>
+        <select data-delegate="${cityId}" style="font-size:12px;padding:3px 6px;max-width:150px">
+          ${DELEGATE_IDS.map((id) => `<option value="${id}" ${id === policy.id ? 'selected' : ''}>${esc(DELEGATE_POLICIES[id].name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="muted" style="font-size:11.5px;margin-top:4px;line-height:1.45">${esc(policy.desc)}${delegated ? ' 직접 내리지 않은 장수만 움직이며, 전쟁과 증원은 오직 직접 지휘합니다.' : ''}</div>
+    </div>` : ''}
+
+    ${isMine ? seasonSupplyHtml(state, cityId) : ''}
 
     ${orderHtml}
 
@@ -317,6 +370,24 @@ export function renderOfficerDetail(state, officerId) {
   const eliteInfo = ELITE_TYPES
     .map((tid) => ({ t: TROOP_TYPES[tid], chk: canFormType(state, o, tid, o.city) }))
     .filter(({ t }) => t.elite === o.faction);
+  // 가문 (engine/houses.js). 내 장수라면 가문의 신뢰도 적는다
+  const house = houseOf(state, o);
+  const favor = house ? favorOf(state, o) : null;
+  // 인물 관계 (engine/ties.js). 상대를 알아야 보인다 — 아군이거나 밀정 보고에 이름이 올라와 있어야 한다
+  const tieRows = tiesOf(state, o).filter(({ other }) => officerSiteKnown(state, other)).map(({ name, hanja, sign, other, text }) => {
+    const gone = other.status !== 'active';
+    const sameSide = !gone && other.faction === o.faction;
+    const here = sameSide && other.city === o.city;
+    const effect = sign > 0
+      ? (here ? '같은 성 — 함께 일하면 성과 +10%' : sameSide ? '같은 성에 두면 성과 +10% · 전장에서 곁에 두면 공격 +10%' : '')
+      : (here ? '같은 성 — 성과 −8%, 달이 갈수록 충성이 떨어진다' : sameSide ? '같은 성에 두면 성과 −8%, 충성이 떨어지고 떠나기 쉽다' : '전장에서 마주치면 공격 +15%');
+    return `<div class="tie-row ${sign > 0 ? 'good' : 'bad'}">
+      <span class="tie-kind">${esc(hanja)} ${esc(name)}</span>
+      <span class="tie-who">${esc(other.name)}${gone ? ' <span class="muted">(고인)</span>' : ''}</span>
+      ${effect ? `<span class="tie-effect">${effect}</span>` : ''}
+      ${text ? `<span class="tie-text">${esc(text)}</span>` : ''}
+    </div>`;
+  }).join('');
 
   return `
     <div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">
@@ -331,12 +402,14 @@ export function renderOfficerDetail(state, officerId) {
         <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap">
           ${r ? `<span class="tag gold">${esc(r.name)} (${esc(r.hanja)} · ${esc(r.grade)})</span>` : '<span class="tag">재야</span>'}
           ${o.faction === 'silla' && o.bone ? `<span class="tag">${esc(BONE_NAME[o.bone] || '')}</span>` : ''}
-          ${o.origin ? `<span class="tag">${esc(o.origin)}</span>` : ''}
+          ${o.origin && o.origin !== house?.name ? `<span class="tag">${esc(o.origin)}</span>` : ''}
+          ${house ? `<span class="tag gold" title="${esc(house.desc)}">${esc(house.name)}</span>` : ''}
+          ${o.boneWaived ? '<span class="tag gold" title="골품 완화 국책으로 골품의 한계를 넘어 오른 자리">파격 등용</span>' : ''}
           <span class="tag">${age}세</span>
           <span class="tag">소재: ${esc(cityName)}</span>
         </div>
         <div style="margin-top:6px;font-size:12px;color:var(--ink-soft)">
-          지휘 한도 <strong>${fmtNum(cmdCap)}</strong>명 · 충성 <strong>${loyaltyKnown(state, o) ? o.loyalty : '미상'}</strong>${mineOfficer ? ` · 경험 ${o.exp || 0}/100` : ''}
+          지휘 한도 <strong>${fmtNum(cmdCap)}</strong>명 · 충성 <strong>${loyaltyKnown(state, o) ? o.loyalty : '미상'}</strong>${mineOfficer ? ` · 경험 ${o.exp || 0}/100${o.growth > 0 ? ' · 성장 대기' : ''}` : ''}${mineOfficer && house ? ` · 가문 신뢰 <strong style="color:${favor < FAVOR_LOW ? 'var(--bad)' : favor >= FAVOR_HIGH ? 'var(--good)' : 'var(--ink)'}">${favor}</strong> <span style="color:var(--ink-mute)">(${favorLabel(favor)})</span>` : ''}
         </div>
         ${r ? `<div style="margin-top:6px;font-size:12px;color:var(--ink-mute)">
           복식: ${esc(r.dress.robeName)} 공복 — ${esc(r.note)}
@@ -353,6 +426,10 @@ export function renderOfficerDetail(state, officerId) {
     <div style="margin-bottom:8px">
       <strong style="font-size:12px">보물:</strong> ${itemsHtml || '<span class="muted" style="font-size:12px">없음</span>'}
     </div>
+    ${tieRows ? `<div style="margin-bottom:8px">
+      <strong style="font-size:12px">인물 관계:</strong>
+      <div class="tie-list">${tieRows}</div>
+    </div>` : ''}
     ${eliteInfo.length ? `<div class="card" style="font-size:12px;margin-bottom:8px">
       <strong>국가 특수 병과 — ${esc(eliteInfo[0].t.name)}(${esc(eliteInfo[0].t.hanja)})</strong>:
       ${eliteInfo[0].chk.ok
@@ -361,6 +438,13 @@ export function renderOfficerDetail(state, officerId) {
     </div>` : ''}
     <div class="card" style="font-size:13px;line-height:1.55">${esc(o.lore)}</div>
   `;
+}
+
+/** 그 나라의 이번 계절 국책. 아군은 그대로, 다른 나라는 밀정 보고로 알 만큼만 */
+function policyLine(state, fid) {
+  const k = knownPolicies(state, fid);
+  if (!k) return '<span class="muted">미상 — 밀정 보고로 알 수 있습니다</span>';
+  return k.length ? k.map((x) => esc(x)).join(' · ') : '<span class="muted">없음</span>';
 }
 
 /** 세력·외교 탭 */
@@ -405,15 +489,42 @@ export function renderFactionsTab(state) {
           <div style="font-size:11px;color:var(--ink-mute);margin-top:2px">
             특성: ${esc(f.trait?.name || '')} — ${esc(f.trait?.desc || '')} ${elite ? `· 특수 병과: <b>${esc(elite.name)}</b>` : ''}
           </div>
+          ${sf.alive && fid !== 'neutral' ? `<div style="font-size:11px;margin-top:2px">국책: ${policyLine(state, fid)}</div>` : ''}
         </div>
       </div>
     </div>`;
   }).join('');
 
+  // 가문·파벌 (engine/houses.js). 다른 나라의 조정 사정은 알 수 없으므로 내 나라 것만 보인다
+  const myHouses = me && state.factions[me]?.alive ? houseList(state, me) : [];
+  const houseBar = (label, v, unit) => `<div class="house-bar"><span>${label}</span><div class="stat-bar"><div class="stat-fill${v < FAVOR_LOW ? ' low' : v >= FAVOR_HIGH ? ' good' : ''}" style="width:${Math.max(0, Math.min(100, v))}%"></div></div><span>${Math.round(v)}${unit}</span></div>`;
+  const houseCard = myHouses.length ? `
+    <div class="card house-card">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+        <strong class="serif">가문 · 파벌</strong>
+        <span class="muted" style="font-size:11px">영향력은 관등·태수 자리로 잰 몫 · 신뢰 ${FAVOR_LOW} 아래인 가문의 장수는 일이 더디고 떠나기 쉽다</span>
+      </div>
+      ${myHouses.map((h) => `
+        <div class="house-row" title="${esc(h.desc)}">
+          <div class="house-head">
+            <span class="house-hanja">${esc(h.hanja)}</span>
+            <b>${esc(h.name)}</b>
+            <span class="muted">${h.members.length}명</span>
+            <span class="tag ${h.favor >= FAVOR_HIGH ? 'good' : h.favor < FAVOR_LOW ? 'bad' : ''}">${h.members.length ? `${favorLabel(h.favor)} ${h.favor}` : '자리 없음'}</span>
+          </div>
+          ${h.members.length ? `<div class="house-bars">
+            ${houseBar('영향력', h.power * 100, '%')}
+            ${houseBar('신뢰', h.favor, '')}
+          </div>
+          <div class="house-names">${h.members.slice(0, 8).map((o) => esc(o.name)).join(' · ')}${h.members.length > 8 ? ` 외 ${h.members.length - 8}명` : ''}</div>` : ''}
+        </div>`).join('')}
+    </div>` : '';
+
   return `
     <div style="font-size:12px;color:var(--ink-mute);margin-bottom:8px">
       국력 순위와 외교 관계입니다. 외교 명령은 아군 도시의 [외교] 메뉴에서 사신을 보내 실행합니다.
     </div>
+    ${houseCard}
     ${rows}
   `;
 }

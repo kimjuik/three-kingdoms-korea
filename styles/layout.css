@@ -115,6 +115,123 @@
   background: linear-gradient(180deg, rgba(44, 38, 28, 0.9), rgba(22, 26, 36, 0.95));
 }
 
+/* 국책 선택 */
+.policy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(236px, 1fr));
+  gap: 8px;
+}
+.policy-card {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  text-align: left;
+  background: rgba(21, 26, 37, 0.88);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 11px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.16s, background 0.16s, transform 0.12s;
+}
+.policy-card:hover:not(:disabled) {
+  border-color: var(--gold);
+  transform: translateY(-1px);
+}
+.policy-card.selected {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 0 2px rgba(212, 175, 100, 0.25);
+  background: linear-gradient(180deg, rgba(44, 38, 28, 0.9), rgba(22, 26, 36, 0.95));
+}
+.policy-card:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.policy-card.unique {
+  border-color: rgba(212, 175, 100, 0.5);
+}
+.policy-hanja {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--gold-light);
+  border: 1px solid rgba(212, 175, 100, 0.5);
+  border-radius: 6px;
+  background: rgba(212, 175, 100, 0.08);
+}
+.policy-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.policy-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.policy-good { color: var(--gold-light); }
+.policy-bad { color: var(--bad); }
+.policy-desc { margin-top: 2px; font-size: 11.5px; color: var(--ink-mute); }
+.policy-mark {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  color: var(--gold-light);
+}
+/* 상단의 국책 표시 — 누르면 국책 창 */
+.policy-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 300px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid rgba(212, 175, 100, 0.36);
+  background: rgba(212, 175, 100, 0.1);
+  border-radius: 999px;
+  padding: 3px 11px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.policy-chip:hover {
+  border-color: var(--gold);
+}
+.policy-chip.alert {
+  border-color: var(--gold-light);
+  color: var(--gold-light);
+  box-shadow: 0 0 0 2px rgba(212, 175, 100, 0.22);
+}
+/* 대업 표시: 국책 표시 옆에 지금 하는 대업의 제목과 진척 */
+.objective-chip { border-color: rgba(201, 190, 160, 0.3); background: rgba(140, 160, 190, 0.1); }
+.objective-chip b { color: var(--gold-light); font-weight: 700; }
+.objective-chip.alert { border-color: var(--gold-light); box-shadow: 0 0 0 2px rgba(212, 175, 100, 0.22); }
+
+.season-mark {
+  font-size: 0.78em;
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-left: 2px;
+}
+
 .faction-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -1102,6 +1219,56 @@
 .bi-tip { margin: 6px 0 14px; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
 .bi-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .bi-actions button { min-width: 150px; min-height: 44px; font-size: 14px; }
+
+/* 전투 상단: 양쪽 진형과 성벽 등급 */
+.bt-tags { display: flex; align-items: center; gap: 5px; margin-top: 3px; flex-wrap: wrap; }
+.bt-tag {
+  display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border-radius: 3px;
+  font-size: 11px; color: var(--ink); background: rgba(8, 10, 14, 0.55); border: 1px solid var(--fc); white-space: nowrap;
+}
+.bt-tag .hanja { color: var(--gold-light); font-size: 11.5px; font-weight: 900; }
+.bt-tag.wall { border-color: rgba(212, 175, 100, 0.55); color: var(--gold-light); }
+
+/* 부대 카드의 강화·약화·병기 꼬리표 */
+.bu-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.bu-tags .tag { font-size: 10.5px; padding: 0 6px; }
+
+/* 전법 칩: 한자를 앞에 두고 고유 전법은 금테, 병기는 쇠색 테. 못 쓰는 것은 이유를 title에 달고 흐리게 */
+.bt-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 11px;
+  font-size: 12.5px; font-weight: 700; color: var(--ink);
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(212, 175, 100, 0.42);
+}
+.bt-chip:hover:not(:disabled) { background: rgba(212, 175, 100, 0.16); border-color: var(--gold); }
+.bt-chip .hanja { color: var(--gold); font-size: 14px; font-weight: 900; }
+.bt-chip small { font-size: 10.5px; color: var(--ink-mute); font-weight: 600; }
+.bt-chip.unique:not(:disabled) { background: rgba(212, 175, 100, 0.13); border-color: rgba(226, 190, 116, 0.85); color: var(--gold-light); box-shadow: 0 0 10px rgba(212, 175, 100, 0.18); }
+.bt-chip.gear:not(:disabled) { background: rgba(150, 180, 205, 0.13); border-color: rgba(165, 195, 220, 0.85); color: #dce9f5; }
+.bt-chip:disabled { opacity: 0.5; cursor: not-allowed; border-style: dashed; }
+
+/* 시작 창: 성벽 등급·원정 조건 기록·출격 결정·진형 고르기 */
+.bi-wall { margin: 6px 0 0; font-size: 12.5px; }
+.bi-wall .hanja { color: var(--gold); margin: 0 3px; font-weight: 900; }
+.bi-notes { margin: 6px 0 0; font-size: 12px; color: var(--ink-mute); line-height: 1.5; }
+.bi-choice { margin: 12px 0 6px; padding: 12px 14px; border: 1px solid rgba(212, 175, 100, 0.42); background: rgba(8, 10, 14, 0.45); }
+.bi-choice p { margin: 0 0 10px; font-size: 14px; line-height: 1.5; }
+.bi-choice .bi-actions button { flex-direction: column; gap: 3px; min-height: 60px; }
+.bi-choice .bi-actions small { display: block; font-size: 11px; font-weight: 500; color: var(--ink-mute); white-space: normal; line-height: 1.35; }
+.bi-choice + .bi-actions { margin-top: 8px; }
+.bi-form { margin: 4px 0 10px; display: grid; gap: 7px; }
+.bi-form-row { display: flex; align-items: flex-start; gap: 10px; justify-content: center; }
+.bi-form-label {
+  flex: none; display: inline-flex; align-items: center; gap: 5px; padding-top: 6px;
+  font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap;
+}
+.bi-form-label::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--fc); }
+.bi-form-chip { display: inline-flex; align-items: center; gap: 4px; }
+.bi-form-chip .hanja { color: var(--gold); font-weight: 900; font-size: 13px; }
+.bi-form-chip small { font-size: 10px; color: var(--gold-light); }
+.bi-enemy-form { font-size: 12.5px; padding-top: 6px; text-align: left; }
+.bi-enemy-form .hanja { color: #ff9d92; font-weight: 900; }
+.bi-enemy-form .muted { display: block; font-size: 11px; }
+.btn-abort { background: rgba(201, 63, 52, 0.28); border-color: var(--seal); color: #ffd7d1; }
 @keyframes battleFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* 전술 전장의 일기토 컷인 */
@@ -1133,6 +1300,72 @@
   overflow: hidden;
 }
 .modal-box.wide { max-width: 860px; }
+
+/* 대업 창: 세 단계를 세로로 늘어놓는다. 이룬 것은 초록, 하는 중은 금빛, 다음 것은 흐릿하게 */
+.obj-row { display: grid; grid-template-columns: 40px 1fr; gap: 10px; padding: 11px 12px; margin-bottom: 8px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.025); }
+.obj-row.current { border-color: rgba(212, 175, 100, 0.55); background: rgba(212, 175, 100, 0.07); }
+.obj-row.done { border-color: rgba(89, 204, 157, 0.4); }
+.obj-row.next { opacity: 0.62; }
+.obj-no { font-size: 24px; color: var(--gold); text-align: center; line-height: 1.1; }
+.obj-row.done .obj-no { color: var(--good); }
+.obj-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; }
+.obj-head .tag { font-weight: 600; }
+.obj-text { margin: 4px 0 6px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+.obj-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.obj-bar .stat-bar { flex: 1; margin: 0; }
+.obj-bar > span { font-size: 12px; font-weight: 700; color: var(--gold-light); white-space: nowrap; }
+.obj-detail { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--ink-soft); margin-bottom: 5px; }
+.obj-reward { font-size: 12px; color: var(--gold-light); }
+
+/* 선택형 사건 창: 관련 인물 초상과 벌어진 일, 고를 수 있는 답. 막힌 답은 이유를 단다 */
+.choice-cast { display: flex; justify-content: center; gap: 16px; margin: 2px 0 10px; flex-wrap: wrap; }
+.choice-officer { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; }
+.choice-text { font-size: 14.5px; line-height: 1.7; margin: 4px 0 12px; color: var(--ink); }
+.choice-options { display: grid; gap: 8px; }
+.choice-opt { display: grid; gap: 3px; text-align: left; padding: 10px 14px; min-height: 0; font-size: 14.5px; line-height: 1.4; }
+.choice-opt small { font-size: 12px; font-weight: 400; color: var(--ink-soft); line-height: 1.5; }
+.choice-opt em { font-size: 12px; font-style: normal; color: var(--bad); }
+.choice-result { border-left: 3px solid var(--gold); padding: 9px 13px; background: rgba(212, 175, 100, 0.08); font-size: 14px; line-height: 1.65; }
+/* 인물 관계: 장수 열전에 적히는 인연. 맺은 인연은 금색, 틀어진 인연은 붉은색 */
+.tie-list { display: grid; gap: 5px; margin-top: 5px; }
+.tie-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 10px; border-left: 3px solid var(--gold); background: rgba(212, 175, 100, 0.07); font-size: 12.5px; line-height: 1.5; }
+.tie-row.bad { border-left-color: var(--bad); background: rgba(227, 101, 91, 0.07); }
+.tie-kind { color: var(--gold-light); font-weight: 700; white-space: nowrap; }
+.tie-row.bad .tie-kind { color: #ffaba3; }
+.tie-who { font-weight: 700; }
+.tie-effect { color: var(--ink-soft); }
+.tie-text { flex-basis: 100%; color: var(--ink-mute); font-size: 11.5px; }
+.officer-info .tag + .tag { margin-left: 4px; }
+
+/* 가문·파벌: 세력 탭 윗자리. 가문마다 영향력(관등·태수 자리의 몫)과 신뢰를 나란히 보여 준다 */
+.house-card { margin-bottom: 8px; }
+.house-row { padding: 7px 0; border-top: 1px solid var(--border); }
+.house-row:first-of-type { padding-top: 2px; border-top: 0; }
+.house-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.house-hanja { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 1px solid var(--gold-deep); border-radius: 50%; color: var(--gold-light); font-size: 11px; }
+.house-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 5px; }
+.house-bar { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-mute); }
+.house-bar .stat-bar { min-width: 0; }
+.house-bar > span:last-child { text-align: right; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.house-names { margin-top: 4px; font-size: 11.5px; color: var(--ink-soft); line-height: 1.5; }
+.stat-fill.low { background: linear-gradient(90deg, #8b2d24, #e3655b); }
+.house-hint { font-size: 12px; color: var(--ink-soft); border-left: 3px solid var(--gold); padding: 5px 9px; background: rgba(212, 175, 100, 0.07); line-height: 1.5; }
+
+/* 성장 창: 장수의 능력치 다섯을 보여 주고, 닦을 능력치 하나와 배울 특기를 고르게 한다 */
+.growth-cast { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.growth-cast .officer-portrait.lg { flex: none; }
+.growth-name { font-size: 16px; font-weight: 700; }
+.growth-name .muted { font-weight: 400; }
+.growth-stats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.growth-stat { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); font-size: 12px; }
+.growth-stat small { color: var(--ink-mute); font-weight: 400; }
+.growth-stat b { color: var(--gold-light); font-size: 13px; }
+.growth-pick { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.growth-opt b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; }
+.growth-opt .growth-delta { margin-left: auto; color: var(--gold-light); font-weight: 700; white-space: nowrap; }
+.modal-eyebrow { display: block; font-size: 12px; color: var(--ink-mute); letter-spacing: 0.08em; margin-bottom: 2px; }
+.ending-next { margin: 10px 0 0; padding: 8px 12px; border: 1px solid rgba(212, 175, 100, 0.4); font-size: 13px; line-height: 1.5; }
+.ending-next b { color: var(--gold-light); }
 .modal-head {
   background: linear-gradient(180deg, #1b2130, #121620);
   color: var(--gold-light);
@@ -1194,6 +1427,12 @@
   .topbar-nav .hide-sm { display: none; }
   .date-pill { font-size: 13px; }
   .player-pill { font-size: 12px; padding: 2px 8px; }
+  .policy-chip { max-width: 84px; padding: 2px 8px; font-size: 11.5px; }
+  .objective-chip { max-width: 96px; }
+  .growth-cast { gap: 10px; }
+  .growth-pick { grid-template-columns: repeat(3, 1fr); }
+  .policy-chip .pc-names { display: none; }
+  .season-mark .sn { display: none; }
 
   .main-stage {
     grid-template-columns: 1fr;
@@ -1316,6 +1555,12 @@
   .bi-art { width: 96px; height: 96px; }
   .bi-title { font-size: 24px; }
   .bi-actions button { min-width: 0; flex: 1; }
+  .bt-tag { height: 16px; font-size: 10.5px; padding: 0 4px; }
+  .bt-tags .muted { display: none; }
+  .bi-form-row { flex-direction: column; align-items: center; gap: 4px; }
+  .bi-form-label { padding-top: 0; }
+  .bi-enemy-form { text-align: center; }
+  .bt-chip.unique:not(:disabled), .bt-chip.gear:not(:disabled) { padding-left: 6px; padding-right: 6px; }
   .cmd-btn { min-height: 44px; }
   .modal-box { max-height: 92vh; }
 }

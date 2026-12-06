@@ -3,6 +3,7 @@
 // 컴퓨터는 따로 첩보하지 않고 처음부터 전부 안다.
 import { getCity, stat, servingOfficers, roninInCity, hasTrait, rndRange, citiesOf, neighborsOf, idleOfficers } from './state.js';
 import { clamp } from '../core/util.js';
+import { activePolicies } from './policy.js';
 
 /** 밀정 보고를 쓸 수 있는 개월 수 */
 export const INTEL_MONTHS = 6;
@@ -49,7 +50,7 @@ export function cityIntel(state, cityId, viewer = state.player) {
   }
   if (s === 'report') {
     const r = reportOn(state, cityId, viewer);
-    return { ...r.city, owner: c.owner, intel: 'report', age: state.turn.no - r.no, by: r.by };
+    return { ...r.city, owner: c.owner, intel: 'report', age: state.turn.no - r.no, by: r.by, policies: r.policies || [] };
   }
   return {
     id: c.id, owner: c.owner, originalOwner: c.originalOwner,
@@ -106,11 +107,27 @@ export function takeReport(state, cityId, officer, viewer, exact = false) {
       officers: servingOfficers(state, cityId).map((o) => o.id),
       ronin: roninInCity(state, cityId).map((o) => o.id),
     },
+    // 그 나라가 이번 계절에 세운 국책도 함께 알아온다
+    policies: activePolicies(state, c.owner).map((p) => p.name),
   };
   state.intel = state.intel || {};
   state.intel[viewer] = state.intel[viewer] || {};
   state.intel[viewer][cityId] = report;
   return report;
+}
+
+/**
+ * 그 나라가 세운 국책을 아는 만큼 돌려준다. 아군은 그대로, 다른 나라는 그 나라의 성에 온 밀정 보고에 적힌 것만.
+ * 모르면 null
+ */
+export function knownPolicies(state, fid, viewer = state.player) {
+  if (!viewer || fid === viewer) return activePolicies(state, fid).map((p) => p.name);
+  const names = new Set();
+  for (const [cityId, r] of Object.entries(state.intel?.[viewer] || {})) {
+    if (state.turn.no - r.no >= INTEL_MONTHS || state.cities[cityId]?.owner !== fid) continue;
+    for (const n of r.policies || []) names.add(n);
+  }
+  return names.size ? [...names] : null;
 }
 
 /** 기한이 지난 보고서를 치운다. 매달 한 번 부른다 */

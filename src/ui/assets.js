@@ -16,6 +16,8 @@ export const UNIT_ART = {
   musha: `${UNIT}musha.webp`,
 };
 export const unitArt = (type) => UNIT_ART[type] || UNIT_ART.infantry;
+/** 해전에서 부대가 타고 있는 배 (검은 바탕을 투명하게 빼 둔 그림, tools/prep_ship.py) */
+export const SHIP_ART = `${UNIT}ship.webp`;
 
 /** 전술 전장에 쓰는 질감 (물길·성안 돌바닥·성벽·널판). 들판·숲·언덕 바닥은 GROUND_ART 위에 색만 입힌다 */
 export const TILE_ART = {

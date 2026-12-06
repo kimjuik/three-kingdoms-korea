@@ -2,11 +2,15 @@
 import { FACTIONS } from '../data/factions.js';
 import { CITIES } from '../data/cities.js';
 import { getOfficer, stat, rankOf } from '../engine/state.js';
-import { resolvePrisoner } from '../engine/war.js';
+import { resolvePrisoner, VICTORY_TIERS } from '../engine/war.js';
 import { resolveDecision } from '../engine/turn.js';
+import { CHOICES, choiceOptions, resolveChoice } from '../engine/events.js';
+import { objectiveList, objectiveState, objectiveProgress, objectiveDetail, rewardText } from '../engine/objectives.js';
+import { SCENARIOS } from '../data/scenarios.js';
 import { SPY_COST, INTEL_MONTHS } from '../engine/intel.js';
 import { listSlots, saveToSlot, loadFromSlot, deleteSlot, exportJson, importJson, AUTOSAVE_SLOT } from '../engine/save.js';
-import { BATTLE_DAYS } from '../data/constants.js';
+import { BATTLE_DAYS, TRAITS, STAT_KEYS, STAT_NAMES } from '../data/constants.js';
+import { resolveGrowth, TRAIT_APTITUDE } from '../engine/growth.js';
 import { esc, fmtNum } from '../core/util.js';
 import { renderPortrait } from './portrait.js';
 import { renderOfficerDetail } from './panels.js';
@@ -75,6 +79,47 @@ export function openTurnReportModal(modalRoot, state, report, news, onClose) {
     <div class="modal-body">
       ${newsHtml}
       ${repHtml}
+    </div>
+    <div class="modal-foot"><button type="button" class="btn-primary" data-close>확인</button></div>
+  </div>`, onClose);
+}
+
+/**
+ * 대업 창: 시나리오에서 나라에 주어진 세 단계의 목표. 이룬 것은 그해와 달이 적히고,
+ * 하는 중인 것은 진척과 보상이 보이고, 다음 것은 제목과 사연만 흐릿하게 보인다
+ */
+export function openObjectivesModal(modalRoot, state, onClose) {
+  const list = objectiveList(state);
+  const o = objectiveState(state);
+  const f = FACTIONS[state.player] || FACTIONS.goguryeo;
+  const sc = SCENARIOS.find((x) => x.id === state.scenarioId);
+  const NUM = ['一', '二', '三'];
+  const rows = list.map((def, i) => {
+    const done = o.done.find((d) => d.id === def.id);
+    const current = !done && i === o.stage;
+    const [cur, max, unit] = objectiveProgress(state, def.cond);
+    const pct = max ? Math.min(100, Math.round((cur / max) * 100)) : 100;
+    const tag = done ? `<span class="tag good">이룸 · ${done.year}년 ${done.month}월</span>` : current ? '<span class="tag gold">하는 중</span>' : '<span class="muted">다음 대업</span>';
+    return `<div class="obj-row ${done ? 'done' : current ? 'current' : 'next'}">
+      <div class="obj-no serif">${NUM[i] || i + 1}</div>
+      <div class="obj-main">
+        <div class="obj-head"><b class="serif">${esc(def.title)}</b>${def.hanja ? ` <span class="muted hanja serif">${esc(def.hanja)}</span>` : ''} ${tag}</div>
+        <p class="obj-text">${esc(def.text)}</p>
+        ${current || done ? `<div class="obj-bar"><div class="stat-bar"><div class="stat-fill ${done ? '' : 'good'}" style="width:${pct}%"></div></div><span>${max ? `${cur} / ${max}${esc(unit)}` : ''}</span></div>
+        <div class="obj-detail">${objectiveDetail(state, def.cond).map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        <div class="obj-reward">보상 — ${esc(rewardText(def.reward))}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+  mountModal(modalRoot, `<div class="modal-box paper-panel obj-box">
+    <div class="modal-head">
+      <span class="modal-eyebrow">${esc(sc?.name || state.scenarioId)} · ${esc(f.name)}</span>
+      <h3 class="modal-title">세 대업 (大業)</h3>
+      <button type="button" class="btn-dark btn-sm" data-close>닫기</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted" style="font-size:12.5px;line-height:1.55;margin:0 0 10px">시나리오마다 세 단계의 대업이 주어집니다. 한 단계를 이루면 보상을 받고 다음이 열립니다. 세 대업 뒤에는 승리 — 삼한 통일, 동방 평정, 천하 통일 — 이 남습니다.</p>
+      ${rows || '<p class="muted">이 시나리오에는 대업이 없습니다.</p>'}
     </div>
     <div class="modal-foot"><button type="button" class="btn-primary" data-close>확인</button></div>
   </div>`, onClose);
@@ -267,6 +312,7 @@ export function openHelpModal(modalRoot, onClose) {
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">1. 게임 목표</strong>
         <p style="margin:4px 0 0">고구려·백제·신라·당·왜 중 한 세력을 맡아 645년 또는 660년부터 동아시아 41개 도시(울릉도·독도·대가야·서일본 포함)를 통일하는 1인 턴제 전략 게임입니다.</p>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">시나리오와 나라마다 <b>세 단계의 대업</b>(상단의 대업 표시, 누르면 목표 창)이 주어집니다. 한 단계를 이루면 보상을 받고 다음이 열립니다. 승리도 세 단계 — <b>삼한 통일 → 동방 평정 → 천하 통일</b>. 앞 단계를 이루면 <b>[대업을 이어간다]</b>로 계속할 수 있습니다.</p>
       </div>
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">2. 한 턴의 흐름과 전술 전투</strong>
@@ -275,7 +321,14 @@ export function openHelpModal(modalRoot, onClose) {
           · <b>목표</b>: 공격측은 성문·성벽을 부수고 성 안의 <b>本陣</b>을 점령하면 이깁니다. <b>${BATTLE_DAYS}일</b> 안에 못 넣으면 물러나고, 수비측은 본진을 지켜 내면 이깁니다.<br/>
           · <b>순서</b>: 한 번에 한 부대씩 양쪽이 번갈아 움직입니다. 부대를 누르고 <b>이동·공격·공성·일기토·전법</b>(돌격·일제사격·급습·계략·치료)을 고른 뒤 칸을 누릅니다.<br/>
           · <b>요령</b>: 산·숲 칸은 방어가 오릅니다. 보병·창병이 성문을 잘 부수고 기병은 절반의 위력입니다. 궁병은 멀리서 반격 없이 쏘지만 성문은 잘 못 부숩니다. 군량이 떨어지면 사기가 내려갑니다.<br/>
-          · <b>위임</b>: 전투 화면 우측 위 <b>[위임]</b>을 누르면 컴퓨터가 남은 전투를 끝까지 진행합니다.
+          · <b>위임</b>: 전투 화면 우측 위 <b>[위임]</b>을 누르면 컴퓨터가 남은 전투를 끝까지 진행합니다.<br/>
+          · <b>세 가지 전투</b>: 수비군이 치러 나오면 <b>야전</b>(10일)이 먼저이고, 해로로 치면 <b>해전</b>(10일)입니다. 이기면 곧바로 공방전이 이어지고, 못 이기면 회군합니다. 수비군을 궤멸시키고 성 안에 들어서도 함락입니다.<br/>
+          · <b>진형·병기·고유 전법</b>: 전투 전에 진형(학익진 &gt; 봉시진 &gt; 장사진 &gt; 학익진, 방원진은 튼튼하다)을 고릅니다. 도시의 <b>[병기]</b>로 만든 <b>축차·운제·포석</b>을 실고 가고, 이름 있는 장수는 며칠에 한 번 <b>고유 전법</b>(연개소문의 철기 돌진, 김유신의 비호격 등)을 씁니다.
+        </p>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">
+          · <b>태수 위임</b>: 도시 탭에서 성을 <b>내정 우선 · 군사 우선 · 균형</b>으로 태수에게 맡깁니다. 직접 내리지 않은 장수는 턴 종료에 방침대로 일합니다. 위임된 일에는 행운이 따르지 않습니다.<br/>
+          · <b>국책</b>: 계절마다 두 가지까지 고릅니다. 저마다 얻는 것과 잃는 것이 있고 나라마다 고유 국책이 있습니다.<br/>
+          · <b>계절·보급</b>: 7월은 수확월, 6~7월은 장마(해로 출진은 수군 장수가 있어야, 궁병 −20%), 8~9월은 태풍(해로 풍랑), 10~12월은 겨울(남의 땅의 원정군이 지침)입니다. 아군 성으로 이어진 길이 끊긴 성은 매달 병사가 흩어집니다.
         </p>
       </div>
       <div class="card" style="margin-bottom:8px">
@@ -285,6 +338,7 @@ export function openHelpModal(modalRoot, onClose) {
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">4. 관등·복식·신라 골품제 (7세기 고증)</strong>
         <p style="margin:4px 0 0">각 나라는 고유의 관등과 공복(고구려 백라관·자라관·조우관, 백제 16품·은화관, 신라 17관등·금관·골품제, 당 원령포·복두, 왜 관위 12계)을 따릅니다. <b>[임명]</b>으로 관등을 올리면 지휘 병력 한도와 충성이 오르며 초상화 복식도 바뀝니다. 관등별 공복은 <b>[임명]</b> 창에서 고른 관등의 견본으로 볼 수 있습니다.</p>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">나라마다 <b>가문</b>이 있고(세력 탭 <b>가문 · 파벌</b>) 저마다 관등·태수 자리로 잰 <b>영향력</b>과 <b>신뢰</b>가 있습니다. 자리를 덜 차지한 가문의 신뢰는 달이 갈수록 떨어지고, 관등을 내리면 그 가문의 신뢰가 오르지만 높은 자리일수록 다른 가문이 시기합니다. 신뢰가 35 아래로 떨어진 가문의 장수는 일이 더디고 떠나기 쉽습니다. 신라는 국책 <b>골품 완화</b>(한 단계 아래 골품까지 임명 · 낮은 가문의 신뢰 상승, 높은 가문의 신뢰 하락)와 <b>골품 엄수</b>(그 반대)로 골품질서를 다룰 수 있습니다.</p>
       </div>
       <div class="card" style="margin-bottom:8px">
         <strong class="serif">5. 국가별 특수 병과</strong>
@@ -296,8 +350,13 @@ export function openHelpModal(modalRoot, onClose) {
           · 왜 <b>무사(武)</b> — 일기토·결사 정예 (일기토·결사·돌격 특기)
         </p>
       </div>
+      <div class="card" style="margin-bottom:8px">
+        <strong class="serif">6. 장수의 성장과 인물 관계</strong>
+        <p style="margin:4px 0 0">일을 하며 경험을 쌓은 장수는 100이 될 때마다 한 단계 자랍니다. 내 장수는 <b>능력치 +1</b>과 <b>새 특기</b> 가운데 무엇을 닦을지 직접 고릅니다.</p>
+        <p style="margin:6px 0 0;font-size:12px;color:var(--ink-soft)">실존 인물 사이에는 인연이 있습니다 — 김춘추·김유신의 <b>사돈</b>, 알천이 김춘추에게 왕위를 양보한 <b>은인</b>, 연개소문과 양만춘의 <b>원수</b>, 계백과 흑치상지의 <b>라이벌</b>. 맺은 인연은 같은 성에서 함께 일하면 성과 +10%, 전장에서 곁에 있으면 공격 +10%이고, 인연이 끊기면 남은 이의 충성이 크게 떨어집니다. 틀어진 인연은 같은 성에 두면 일이 더디고 충성이 떨어집니다. 장수 열전의 <b>인물 관계</b>와 명령 창의 <b>인연 +10%</b> 표시로 봅니다.</p>
+      </div>
       <div class="card">
-        <strong class="serif">6. 조작 (PC / 모바일)</strong>
+        <strong class="serif">7. 조작 (PC / 모바일)</strong>
         <p style="margin:4px 0 0"><b>전략 지도</b> — PC는 마우스 드래그로 지도를 옮기고 휠(또는 왼쪽 아래 <b>＋ · − · 全</b>)으로 확대·축소하며, 도시를 눌러 명령을 내립니다. 많이 확대하면 성채·산·숲이 더 자세히 그려지고 선택한 도시의 자세한 정보가 뜹니다. 처음 화면은 내 성과 이웃 성 주변만 보이는 가까운 뷰라, 먼 땅은 오른쪽 아래의 작은 전도를 눌러 찾아가거나 <b>全</b>으로 지도 전체를 펼칩니다. 성과 성 사이의 농촌·전답·장터·어촌·사찰 같은 작은 마을은 나라의 풍경이다. 모바일은 한 손가락으로 지도를 움직이고 두 손가락으로 확대·축소하며, 두 번 탭으로 확대합니다. 아래 탭 바로 도시·장수·세력·턴 종료를 조작합니다.</p>
         <p style="margin:6px 0 0"><b>전술 지도</b> — 휠·핀치·두 번 탭으로 확대하고 끌어서 판을 돌립니다. 화면은 움직이는 부대를 따라갑니다. 오른쪽 <b>[지휘]</b> 패널에서 부대와 행동을 고른 뒤 칸을 누르고, <b>[기록]</b>에서 지금까지의 전황을 봅니다. 모바일에서는 판 아래 탭으로 <b>지휘</b>와 <b>기록</b>을 바꿔 봅니다. <b>ESC</b>는 열린 창을 닫습니다.</p>
       </div>
@@ -351,20 +410,118 @@ export function openDuelModal(modalRoot, state, duel, msg, onClose) {
 }
 
 /** 승리 / 패배 엔딩 모달 */
-export function openEndingModal(modalRoot, state, onRestart) {
+/** 선택형 사건 창: 벌어진 일을 읽고 답을 고른다. 고른 뒤에는 같은 자리에 결과가 이어서 뜬다 */
+export function openChoiceModal(modalRoot, state, decision, onResolved) {
+  const def = CHOICES[decision.id];
+  const officers = (decision.officers || []).map((id) => getOfficer(state, id)).filter(Boolean);
+  const render = (/** @type {any} */ result) => {
+    const options = result ? [] : choiceOptions(state, decision);
+    const chosen = result ? def?.options.find((o) => o.id === result.choice) : null;
+    mountModal(modalRoot, `<div class="modal-box paper-panel choice-box">
+      <div class="modal-head">
+        <span class="modal-eyebrow">사건 · ${state.turn.year}년 ${state.turn.month}월${decision.city ? ` · ${esc(CITIES[decision.city]?.def.name || '')}` : ''}</span>
+        <h3 class="modal-title">${esc(decision.title)}</h3>
+      </div>
+      <div class="modal-body">
+        ${officers.length ? `<div class="choice-cast">${officers.map((o) => `<div class="choice-officer"><div class="officer-portrait lg">${renderPortrait(state, o, { size: 88 })}</div><span>${esc(o.name)} <span class="muted" style="font-weight:400">${esc(o.hanja)}</span></span></div>`).join('')}</div>` : ''}
+        <p class="choice-text">${esc(decision.text)}</p>
+        ${result ? `<div class="choice-result"><div class="muted" style="font-size:12px;margin-bottom:4px">고른 길 — ${esc(result.choice)}</div><p>${esc(result.msgs.join(' '))}</p></div>`
+          : `<div class="choice-options">${options.map((o) => `<button type="button" class="choice-opt" data-choice="${o.id}" ${o.disabled ? 'disabled' : ''}><b>${esc(o.label)}</b><small>${esc(o.detail)}</small>${o.disabled ? `<em>${esc(o.reason)}</em>` : ''}</button>`).join('')}</div>`}
+      </div>
+      ${result ? `<div class="modal-foot"><button type="button" class="btn-primary" data-choice-done>확인</button></div>` : ''}
+    </div>`, () => {}, false);
+    if (result) {
+      modalRoot.querySelector('[data-choice-done]')?.addEventListener('click', () => onResolved());
+      return;
+    }
+    modalRoot.querySelectorAll('[data-choice]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const id = el.getAttribute('data-choice');
+        const r = resolveChoice(state, id);
+        if (!r.ok) { el.disabled = true; return; }
+        render({ choice: def?.options.find((o) => o.id === id)?.label || id, msgs: r.msgs });
+      });
+    });
+  };
+  render(null);
+}
+
+// ───────────────────────── 성장 창 ─────────────────────────
+/** 성장 창. 경험을 쌓은 장수가 능력치를 닦을지 새 특기를 익힐지 고른다 (engine/growth.js) */
+export function openGrowthModal(modalRoot, state, decision, onResolved) {
+  const o = getOfficer(state, decision.officerId);
+  if (!o) return;
+  const rank = rankOf(state, o);
+  // 능력치 칸에는 그 능력치를 밑천으로 쓰는 지닌 특기를 적는다 (무력 → 기병·결사)
+  const basedOn = (/** @type {string} */ k) => o.traits.filter((t) => TRAIT_APTITUDE[t] === k).map((t) => TRAITS[t].name);
+  const render = (/** @type {any} */ result) => {
+    const stats = decision.choices.map((/** @type {any} */ c, /** @type {number} */ i) => ({ c, i })).filter((x) => x.c.kind === 'stat');
+    const traits = decision.choices.map((/** @type {any} */ c, /** @type {number} */ i) => ({ c, i })).filter((x) => x.c.kind === 'trait');
+    mountModal(modalRoot, `<div class="modal-box paper-panel choice-box growth-box">
+      <div class="modal-head">
+        <span class="modal-eyebrow">성장 · ${state.turn.year}년 ${state.turn.month}월</span>
+        <h3 class="modal-title">무엇을 닦을까</h3>
+      </div>
+      <div class="modal-body">
+        <div class="growth-cast">
+          <div class="officer-portrait lg">${renderPortrait(state, o, { size: 88 })}</div>
+          <div>
+            <div class="growth-name">${esc(o.name)} <span class="muted">${esc(o.hanja)}</span></div>
+            <div class="muted" style="font-size:12px;margin-top:2px">${esc([rank?.name, o.origin].filter(Boolean).join(' · '))}</div>
+            <div class="growth-stats">${STAT_KEYS.map((k) => `<span class="growth-stat"><small>${STAT_NAMES[k]}</small><b>${o[k]}</b></span>`).join('')}</div>
+          </div>
+        </div>
+        ${result ? `<div class="choice-result"><p>${esc(result.text)}</p></div>` : `
+        <p class="choice-text">여러 날 공들인 일이 몸에 배어 한 단계 자랄 때가 되었다. 능력치를 닦거나 새 특기를 익히게 할 수 있다. 하나를 고르시오.</p>
+        ${stats.length ? `<div class="choice-options growth-pick">${stats.map(({ c, i }) => {
+          const own = basedOn(c.stat);
+          return `<button type="button" class="choice-opt growth-opt" data-growth="${i}"><b>${STAT_NAMES[c.stat]} <span class="growth-delta">${o[c.stat]} → ${Math.min(100, o[c.stat] + 1)}</span></b>${own.length ? `<small>지닌 특기 「${own.map(esc).join('」「')}」의 밑천</small>` : ''}</button>`;
+        }).join('')}</div>` : ''}
+        ${traits.length ? `<div class="choice-options" style="margin-top:8px">${traits.map(({ c, i }) => `<button type="button" class="choice-opt growth-opt" data-growth="${i}"><b>특기 「${esc(TRAITS[c.trait].name)}」 <span class="muted" style="font-weight:400">${esc(TRAITS[c.trait].hanja)}</span>${c.gifted ? '<span class="tag gold">재능</span>' : ''}</b><small>${esc(TRAITS[c.trait].desc)}</small></button>`).join('')}</div>
+        ${traits.some((x) => x.c.gifted) ? '<p class="muted" style="font-size:12px;margin-top:8px">재능 — 그 특기의 밑천이 되는 능력치가 70을 넘어 배우기 쉽다</p>' : ''}` : ''}`}
+      </div>
+      ${result ? `<div class="modal-foot"><button type="button" class="btn-primary" data-growth-done>확인</button></div>` : ''}
+    </div>`, () => {}, false);
+    if (result) {
+      modalRoot.querySelector('[data-growth-done]')?.addEventListener('click', () => onResolved());
+      return;
+    }
+    modalRoot.querySelectorAll('[data-growth]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const r = resolveGrowth(state, Number(el.getAttribute('data-growth')));
+        if (!r.ok) return;
+        render({ text: r.text });
+      });
+    });
+  };
+  render(null);
+}
+
+// ───────────────────────── 엔딩 창 ─────────────────────────
+/** 엔딩 창. 승리는 세 단계(삼한 통일 → 동방 평정 → 천하 통일)라서 마지막이 아니면 대업을 이어갈 수 있다 */
+export function openEndingModal(modalRoot, state, onRestart, onContinue) {
   const won = state.ending?.type === 'victory';
   const f = FACTIONS[state.player] || FACTIONS.goguryeo;
   const st = state.stats || {};
-  mountModal(modalRoot, `<div class="modal-box paper-panel">
+  const tier = won ? VICTORY_TIERS[(state.ending.tier || 1) - 1] : null;
+  const final = !!(won && state.ending.final);
+  const next = won && !final ? VICTORY_TIERS[state.ending.tier] : null;
+  const winText = !tier ? '' : [
+    `${esc(f.name)}의 깃발 아래 대동강에서 낙동강, 탐라까지 삼한의 땅이 하나로 모였습니다. 그러나 요동에는 당군이, 바다 건너에는 왜가 남아 있습니다.`,
+    `당군을 바다 건너로 물리치고 한반도와 서일본, 울릉도·독도까지 동쪽의 모든 땅이 손안에 들어왔습니다. 천하의 끝이 보입니다.`,
+    `${esc(f.name)}의 깃발이 요동에서 한반도, 서일본과 울릉도·독도에 이르기까지 동아시아 천하를 하나로 아울렀습니다.`,
+  ][tier.tier - 1];
+  mountModal(modalRoot, `<div class="modal-box paper-panel ending-box">
     <div class="modal-head">
-      <h3 class="modal-title">${won ? '천하통일 (天下統一)' : '사직이 무너지다'}</h3>
+      <span class="modal-eyebrow">${won ? `대업 ${tier.tier} / ${VICTORY_TIERS.length}` : '패전'}</span>
+      <h3 class="modal-title">${won ? `${esc(tier.name)} <span class="muted">${esc(tier.hanja)}</span>` : '사직이 무너지다'}</h3>
     </div>
     <div class="modal-body" style="text-align:center">
-      <div class="seal-badge" style="font-size:20px;padding:6px 14px;margin-bottom:10px">${won ? '大業成就' : '國破山河'}</div>
+      <div class="seal-badge" style="font-size:20px;padding:6px 14px;margin-bottom:10px">${won ? (final ? '大業成就' : '功成名遂') : '國破山河'}</div>
       <h2 class="serif" style="margin:6px 0">${esc(f.name)}, ${state.turn.year}년 ${state.turn.month}월</h2>
-      <p style="font-size:14px;line-height:1.6">${won
-        ? `${esc(f.name)}의 깃발이 요동에서 한반도, 서일본과 울릉도·독도에 이르기까지 동아시아 천하를 하나로 아울렀습니다.`
+      <p style="font-size:14px;line-height:1.6">${won ? winText
         : `마지막 성마저 함락되어 ${esc(f.name)}의 명맥이 끊어졌습니다. 역사는 다시 쓰이기를 기다립니다.`}</p>
+      ${next ? `<p class="ending-next">다음 대업 <b>${esc(next.name)}</b> <span class="muted">${esc(next.hanja)}</span> — ${next.cities.length}성을 모두 손에 넣는다</p>` : ''}
       <div class="metric-grid" style="text-align:left;margin-top:12px">
         <div class="metric-box"><span class="muted">재위 기간</span><strong>${st.months || 0}개월</strong></div>
         <div class="metric-box"><span class="muted">전투 승/패</span><strong>${st.battlesWon || 0} / ${st.battlesLost || 0}</strong></div>
@@ -373,8 +530,10 @@ export function openEndingModal(modalRoot, state, onRestart) {
       </div>
     </div>
     <div class="modal-foot">
-      <button type="button" class="btn-primary" data-restart>타이틀로 돌아가기</button>
+      ${next && onContinue ? `<button type="button" class="btn-primary" data-continue>대업을 이어간다</button>` : ''}
+      <button type="button" class="${next ? '' : 'btn-primary'}" data-restart>타이틀로 돌아가기</button>
     </div>
   </div>`, () => {}, false);
   modalRoot.querySelector('[data-restart]').addEventListener('click', onRestart);
+  modalRoot.querySelector('[data-continue]')?.addEventListener('click', onContinue);
 }

@@ -1,6 +1,6 @@
 // 모든 19개 명령(내정·군사·인사·계략·외교·기타)을 한 흐름으로 내리는 모달.
 // 한 달 짜리 명령(농업·훈련·징병·계략·외교…)은 여기서 접수만 하고 턴 종료에 실행된다 (engine/orders.js).
-import { COMMANDS, maxRecruit, reservedLevy, marketRate, councilAdvice, beingRecruited } from '../engine/commands.js';
+import { COMMANDS, maxRecruit, reservedLevy, marketRate, councilAdvice, beingRecruited, levyCostOf, GEAR_STOCK_MAX } from '../engine/commands.js';
 import { giveOrder } from '../engine/orders.js';
 import {
   getCity, getOfficer, stat, idleOfficers, servingOfficers, roninInCity,
@@ -14,12 +14,17 @@ import {
   STAT_NAMES, TROOP_TYPES, TROOP_TYPE_IDS, MAX_TROOPS_PER_UNIT, MAX_UNITS_PER_SIDE,
   PROVISIONS_PER_TROOP_PER_DAY, BATTLE_DAYS, GOLD_PER_RECRUIT,
 } from '../data/constants.js';
-import { rankList } from '../data/ranks.js';
+import { rankList, rankMinBone, boneById } from '../data/ranks.js';
 import { ITEMS } from '../data/items.js';
+import { GEAR, GEAR_IDS } from '../data/gear.js';
 import { esc, fmtNum } from '../core/util.js';
 import { renderPortrait, renderRankSample } from './portrait.js';
 import { unitArt } from './assets.js';
 import { cityIntel, intelOfficers, spyChance, SPY_COST, INTEL_MONTHS } from '../engine/intel.js';
+import { winterPenalty, isMonsoon } from '../engine/season.js';
+import { supplyOf, supplyMorale } from '../engine/supply.js';
+import { tieWorkLabel } from '../engine/ties.js';
+import { houseOf, favorOf, favorLabel } from '../engine/houses.js';
 
 /** 명령 창에 쓰는 대상 성 이름표. 아는 만큼만 적는다: 모르는 성은 "병력 미상", 밀정 보고는 그때의 숫자와 몇 개월 전 것인지 */
 function targetLabel(state, id, prefix = '') {
@@ -31,6 +36,23 @@ function targetLabel(state, id, prefix = '') {
 }
 
 /**
+ * 출진하기 전에 알아 두어야 할 계절과 보급의 사정. 없으면 빈 문자열
+ * @returns {string}
+ */
+function campaignNotes(state, cityId) {
+  const c = getCity(state, cityId);
+  const out = [];
+  const winter = winterPenalty(state, c.owner, state.turn.month);
+  if (winter) out.push(`<span class="text-warn">겨울 원정 — 원정군 사기 ${winter.morale} · 이동 ${winter.move} · 군량 소모 +${Math.round((winter.prov - 1) * 100)}%</span>`);
+  if (isMonsoon(state.turn.month)) out.push('<span class="text-warn">장마 — 궁병의 위력 −20%</span>');
+  if (state.turn.month === 7) out.push('<span class="text-good">수확월 — 이달 안에 함락하면 그 해 수확을 빼앗습니다</span>');
+  const sup = supplyOf(state, cityId);
+  if (sup.cut) out.push('<span class="text-bad">보급이 끊긴 성 — 원정군의 사기가 크게 낮습니다</span>');
+  else if (sup.level < 100) out.push(`<span class="text-warn">보급선이 멀다 — 원정군 사기 ${supplyMorale(sup)}</span>`);
+  return out.length ? `<div style="display:flex;flex-direction:column;gap:2px;margin-top:6px;font-size:11.5px">${out.join('')}</div>` : '';
+}
+
+/**
  * 명령 실행 모달을 열고, 완료 시 onDone(result)을 호출한다.
  * @param {HTMLElement} modalRoot
  * @param {any} state
@@ -39,6 +61,9 @@ function targetLabel(state, id, prefix = '') {
  * @param {{onDone:(res:any)=>void, onClose:()=>void}} hooks
  * @param {{targetCityId?: string}} [opts] 처음부터 대상 성을 정해 둔다 (적 성 패널의 "밀정 보내기")
  */
+/** 인연이 성과에 스미는 명령 (engine/ties.js tieWork) */
+const TIE_WORK_CMDS = new Set(['farm', 'trade', 'repair', 'train', 'patrol']);
+
 export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = {}) {
   const cmd = COMMANDS[cmdId];
   const city = getCity(state, cityId);
@@ -87,6 +112,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
     breakAlliance: false,
     itemId: city.items[0] || '',
     units: [], // attack용: [{officerId, type, troops}]
+    gear: [], // attack용: 실고 가는 공성 병기
   };
 
   if (cmdId === 'levy' && idle[0]) {
@@ -129,6 +155,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
       provisions: Number(draft.provisions) || 0,
       breakAlliance: !!draft.breakAlliance,
       itemId: draft.itemId || undefined,
+      gear: cmdId === 'attack' ? draft.gear : undefined,
     };
     return ctx;
   }
@@ -149,10 +176,12 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
         <div style="max-height:175px;overflow-y:auto;padding-right:2px">
           ${idle.map((o) => {
             const sel = draft.officerIds.includes(o.id);
+            // 인연이 성과에 스미는 일에서는 벗·원수가 같은 성에 있는 장수에 그것을 적어 준다 (engine/ties.js)
+            const tie = TIE_WORK_CMDS.has(cmdId) ? tieWorkLabel(state, o) : '';
             return `<div class="officer-item${sel ? ' selected' : ''}" data-pick-off="${o.id}">
               <div class="officer-portrait" style="width:40px;height:40px">${renderPortrait(state, o, { size: 40 })}</div>
               <div class="officer-info">
-                <strong>${esc(o.name)}</strong> <span class="tag">${STAT_NAMES[statKey]} ${stat(state, o, statKey)}</span>
+                <strong>${esc(o.name)}</strong> <span class="tag">${STAT_NAMES[statKey]} ${stat(state, o, statKey)}</span>${tie ? `<span class="tag ${tie.includes('+') ? 'good' : 'bad'}">${tie}</span>` : ''}
                 <div class="officer-stats-mini">통${stat(state, o, 'lead')} 무${stat(state, o, 'war')} 지${stat(state, o, 'int')} 정${stat(state, o, 'pol')} 매${stat(state, o, 'cha')}</div>
               </div>
             </div>`;
@@ -166,7 +195,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
       const o = draft.officerIds[0] ? getOfficer(state, draft.officerIds[0]) : null;
       const maxN = o ? maxRecruit(state, cityId, o) : 0;
       if (draft.amount > maxN) draft.amount = maxN;
-      const cost = Math.round(draft.amount * GOLD_PER_RECRUIT);
+      const cost = levyCostOf(state, city, Math.floor(draft.amount));
       const reserved = reservedLevy(state, cityId);
       body += `<div class="card">
         <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px">
@@ -254,6 +283,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
           ${isAlly ? `<label style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px" class="text-bad">
             <input type="checkbox" data-check="breakAlliance" ${draft.breakAlliance ? 'checked' : ''}/> 동맹을 파기하고 공격합니다 (관계 급락)
           </label>` : ''}
+          ${campaignNotes(state, cityId)}
           <div class="muted" style="font-size:11.5px;margin-top:7px;line-height:1.55">
             전투는 <b>별도의 전술 지도</b>(15×13)에서 직접 지휘합니다. <b>성문을 부수고 本陣을 점령</b>하면 승리이며 기한은 <b>${BATTLE_DAYS}일</b>입니다.
             보병·창병이 성문을 잘 부수고 기병은 절반의 위력이니, 거점 공략에는 보병을 함께 편성하십시오. 전투가 시작되면 <b>[위임]</b>으로 컴퓨터에 맡길 수도 있습니다.
@@ -311,6 +341,30 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
         </div>
         <input type="range" min="${Math.min(city.food, minProv)}" max="${city.food}" step="100" value="${Math.min(city.food, Math.max(draft.provisions, minProv))}" data-range="provisions"/>
       </div>`;
+      // 공성 병기: 성에 쌓아 둔 것을 고른다 (없으면 [병기]로 먼저 만들어야 한다)
+      const stock = city.gear || {};
+      const owned = GEAR_IDS.filter((id) => stock[id] > 0);
+      const booked = (state.pending.orders || []).some((o) => o.cmdId === 'gear' && o.cityId === cityId && !owned.includes(o.ctx?.sub));
+      body += `<div class="card" style="margin-top:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;margin-bottom:4px;flex-wrap:wrap">
+          <span>공성 병기</span><span class="muted" style="font-weight:400">종류마다 하나씩 실고 간다</span>
+        </div>
+        ${owned.length ? `<div style="display:grid;gap:5px">${owned.map((id) => `<label style="display:flex;gap:7px;align-items:flex-start;font-size:12px;cursor:pointer">
+          <input type="checkbox" data-gear="${id}" ${draft.gear.includes(id) ? 'checked' : ''} style="margin-top:3px"/>
+          <span><b>${esc(GEAR[id].name)}</b> <span class="muted">${esc(GEAR[id].hanja)} · 보유 ${stock[id]}</span><br/><span class="muted" style="font-size:11px">${esc(GEAR[id].desc)}</span></span>
+        </label>`).join('')}</div>
+        <div class="muted" style="font-size:11px;margin-top:5px">성을 함락하면 쓰고 남은 병기는 그 성의 병기고로 옮겨진다. 패하면 버리고 물러난다.</div>` : `<div class="muted" style="font-size:11.5px">이 성에는 병기가 없습니다. [군사 › 병기]로 미리 만들어 두십시오.${booked ? ' 이번 달 만들고 있는 병기는 턴 종료에 창고에 들어옵니다.' : ''}</div>`}
+      </div>`;
+    } else if (cmdId === 'gear') {
+      const stock = city.gear || {};
+      const sub = cmd.subs.find((x) => x.id === draft.sub) || cmd.subs[0];
+      body += `<div class="card">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+          ${cmd.subs.map((x) => `<button type="button" class="btn-sm ${x.id === sub.id ? 'btn-primary' : ''}" data-sub="${x.id}">${esc(x.name)} <span class="muted" style="font-weight:400">${esc(GEAR[x.id].hanja)}</span></button>`).join('')}
+        </div>
+        <div style="font-size:12.5px;line-height:1.5">${esc(sub.desc)}</div>
+        <div class="muted" style="font-size:12px;margin-top:6px">비용 금 ${sub.cost} (보유 ${fmtNum(city.gold)}) · 보유 ${stock[sub.id] || 0} / ${GEAR_STOCK_MAX}개 · 턴 종료에 하나가 완성된다${sub.id === 'poseok' ? '<br/>포석은 정교한 기계라 공성 특기가 있거나 지력 70 이상인 장수가 만들어야 한다' : ''}</div>
+      </div>`;
     } else if (cmdId === 'recruit') {
       body += `<div class="card">
         <div style="font-size:12px;font-weight:700;margin-bottom:6px">등용할 재야 인물</div>
@@ -337,9 +391,19 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
             ${staff.filter((o) => state.factions[city.owner].ruler !== o.id).map((o) => {
               const cr = rankOf(state, o);
               const bone = o.faction === 'silla' && o.bone ? ` · ${BONE_NAME[o.bone]}` : '';
-              return `<option value="${o.id}" ${draft.targetOfficerId === o.id ? 'selected' : ''}>${esc(o.name)} (현재 ${esc(cr?.name || '없음')}${bone} · 충성 ${o.loyalty})</option>`;
+              const hs = houseOf(state, o);
+              return `<option value="${o.id}" ${draft.targetOfficerId === o.id ? 'selected' : ''}>${esc(o.name)} (현재 ${esc(cr?.name || '없음')}${bone} · 충성 ${o.loyalty}${hs ? ` · ${esc(hs.name)}` : ''})</option>`;
             }).join('')}
           </select>
+          ${targetOff && houseOf(state, targetOff) ? (() => {
+            // 가문의 신뢰: 임명은 그 가문을 우대하고, 높은 자리는 다른 가문의 시기를 산다 (engine/houses.js)
+            const h = houseOf(state, targetOff);
+            const f = favorOf(state, targetOff);
+            const high = Number(draft.amount) <= 3;
+            const need = selRank ? rankMinBone(targetOff.faction, selRank, state.turn.year) : 0;
+            const waived = targetOff.faction === 'silla' && need > 0 && boneById(targetOff.bone).id > need;
+            return `<div class="house-hint">${esc(h.name)} <span class="muted">${esc(h.hanja)}</span> — 신뢰 <b>${f}</b> <span class="muted">(${favorLabel(f)})</span> · 임명하면 이 가문의 신뢰 +5${high ? ' · 그 밖의 가문 −2 (높은 자리는 시기를 산다)' : ''}${waived ? '<br/>파격 등용 — 국책 「골품 완화」이 선 계절에만 가능하다. 한 번 오르면 국책이 끝나도 자리를 지킨다.' : ''}</div>`;
+          })() : ''}
         </label>
         <label style="font-size:12px;font-weight:700">임명할 관등
           <select data-field="amount" style="width:100%;margin-top:4px">
@@ -531,6 +595,15 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
       el.addEventListener('click', () => {
         draft.sub = el.getAttribute('data-sub');
         if (cmdId === 'market') draft.amount = Math.min(draft.sub === 'buy' ? city.gold : city.food, 500);
+        render();
+      });
+    });
+
+    modalRoot.querySelectorAll('[data-gear]').forEach((el) => {
+      el.addEventListener('change', () => {
+        const id = el.getAttribute('data-gear');
+        if (/** @type {HTMLInputElement} */ (el).checked) draft.gear = [...draft.gear, id];
+        else draft.gear = draft.gear.filter((x) => x !== id);
         render();
       });
     });

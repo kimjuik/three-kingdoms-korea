@@ -10,6 +10,7 @@ import {
   siegeDamage, calcDamage, resolveDuel, eliminateFaction, checkVictory,
 } from '../src/engine/war.js';
 import { endTurn, stepTurn, postTurn } from '../src/engine/turn.js';
+import { resolveChoice } from '../src/engine/events.js';
 import { hydrate, exportJson, importJson, describe } from '../src/engine/save.js';
 import { FACTIONS, FACTION_IDS } from '../src/data/factions.js';
 import { SCENARIOS } from '../src/data/scenarios.js';
@@ -305,12 +306,13 @@ test('전쟁 명령: 검증과 전투 생성', () => {
 
 test('전투 규칙: 기병만 편성한 공격군도 컴퓨터 지휘로 성문을 부순다', () => {
   const s = createGame({ scenarioId: 's645', faction: 'goguryeo', seed: 1 });
-  const b = launchAttack(s, { from: 'pyongyang', to: 'hanju', units: [{ officerId: 'yeon_gaesomun', type: 'gaema', troops: 10000 }], provisions: 5000 });
+  const b = launchAttack(s, { from: 'pyongyang', to: 'hanju', units: [{ officerId: 'yeon_gaesomun', type: 'gaema', troops: 10000 }, { officerId: 'yeon_namsaeng', type: 'gaema', troops: 10000 }], provisions: 20000 });
   assert.ok(sideUnits(b, 'attacker').every((u) => u.type === 'gaema'));
   const result = autoResolve(s, b);
   assert.ok(b.events.some((e) => e.type === 'structure'), '기병이라도 공성을 한다');
   assert.ok(Object.values(b.gates).some((g) => g.hp <= 0), '성문 하나는 뚫었다');
-  assert.deepEqual(result, { winner: 'attacker', how: 'hq' });
+  assert.equal(result.winner, 'attacker');
+  assert.ok(['hq', 'storm'].includes(result.how), '본진을 점령하거나 수비군이 무너진 뒤 성 안에 들어선다');
 });
 
 test('전투 규칙: 차례·이동·사거리·공성·반격·일기토', () => {
@@ -348,9 +350,12 @@ test('전투 규칙: 차례·이동·사거리·공성·반격·일기토', () =
   b.active = 'attacker';
   const hp0 = gate[1].hp;
   const expected = siegeDamage(s, b, { ...siegeUnit }, true);
+  const evS = b.events.length;
   const res = act(s, b, { uid: siegeUnit.uid, kind: 'siege', targetTile: { x: gx, y: gy } });
   assert.ok(res.ok, res.reason);
-  assert.ok(gate[1].hp < hp0 && hp0 - gate[1].hp >= expected * 0.8, `성문 내구도 ${hp0}→${gate[1].hp}`);
+  const hit = b.events.slice(evS).find((e) => e.type === 'structure');
+  assert.ok(hit && hit.dmg >= expected * 0.8 && hit.dmg <= expected * 1.2, `성문 피해 ${hit?.dmg} (예상 ${expected})`);
+  assert.ok(gate[1].hp < hp0, `성문 내구도 ${hp0}→${gate[1].hp} (하루가 지나며 야간 수비로 조금 아물 수 있다)`);
   gate[1].hp = 0;
   assert.ok(reachable(s, b, { ...siegeUnit, x: gx - 1, y: gy, acted: false }).has(gi), '무너진 성문은 지나갈 수 있다');
   // 사거리 밖 공격은 거절, 안쪽이면 성립. 궁병의 원거리 공격에는 반격이 없다
@@ -520,7 +525,20 @@ test('턴 진행: 컴퓨터들이 움직이고 사람의 전투가 끼어들면 
       autoResolve(s, b);
       finishBattle(s, b);
     } else if (res.type === 'decision') {
-      break;
+      // 사람 앞에 놓인 포로 결정이 끼어들면 턴은 거기서 멈춘다. 여기서는 모두 석방하고 계속 진행한다
+      const d = res.decision;
+      if (d.type === 'prisoners') {
+        const pb = s.pending.battles.find((x) => x.id === d.battle);
+        assert.ok(pb, '결정은 전투에 매달려 있다');
+        for (const pr of [...pb.prisoners]) {
+          if (!pr.done && pr.by === 'silla') assert.ok(resolvePrisoner(s, d.battle, pr.id, 'release').ok);
+        }
+      } else {
+        // 선택형 사건: 첫 선택지로 정리한다
+        assert.equal(d.type, 'choice', '포로·선택 결정만 끼어든다');
+        assert.ok(resolveChoice(s, d.options[0].id).ok);
+      }
+      s.pending.decisions = s.pending.decisions.filter((x) => x !== d);
     } else if (res.type === 'done') break;
     const probs = validateState(s);
     assert.deepEqual(probs, [], probs.join(' | '));

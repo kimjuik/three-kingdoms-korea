@@ -259,7 +259,10 @@ export function canAppoint(state, officer, rankIdx) {
   if (rankIdx === 0) return { ok: false, reason: '군주의 자리입니다.' };
   if (officer.rank === rankIdx) return { ok: false, reason: '이미 그 자리에 있습니다.' };
   if (fid === 'silla') {
-    const need = rankMinBone(fid, rank, state.turn.year);
+    let need = rankMinBone(fid, rank, state.turn.year);
+    // 국책 「골품 완화」가 선 계절에는 한 단계 아래 골품까지 오를 수 있다 (data/policies.js. 이 파일에서는 policy.js를 부를 수 없어 계절 번호를 같은 식으로 센다)
+    const pol = state.policy?.[fid];
+    if (need > 0 && pol?.ids?.includes('golpum_relax') && pol.season === state.turn.year * 4 + Math.floor((state.turn.month - 1) / 3)) need = Math.min(6, need + 1);
     const mine = boneById(officer.bone).id;
     if (mine > need) return { ok: false, reason: `골품이 부족합니다. ${BONE_NAME[need]} 이상만 오를 수 있는 자리입니다.` };
   }
@@ -393,9 +396,15 @@ export function createGame(opts = {}) {
     armies: {},
     armySeq: 0,
     flags: {},
+    // 인물 관계: 데이터에 정해진 인연 외에 사람의 선택으로 맺은 것 (engine/ties.js)
+    ties: [],
+    // 가문의 신뢰: houses[나라][가문] = { favor } (engine/houses.js)
+    houses: {},
     log: [],
     // 밀정 보고: intel[세력][도시] = { no, by, city }. 아군이 아닌 나라의 사정은 여기 적힌 것만 보인다 (engine/intel.js)
     intel: {},
+    // 국책 (engine/policy.js): 나라별로 { season, ids, open }. 계절마다 두 가지까지 고른다
+    policy: {},
     // orders: 사람이 접수한 이번 달 명령 (engine/orders.js). results: 턴 종료에 실행한 명령의 결과, 팝업으로 보여 준다
     pending: { stage: 'idle', battles: [], decisions: [], queue: [], report: [], news: [], orders: [], results: [] },
     stats: { battlesWon: 0, battlesLost: 0, citiesTaken: 0, citiesLost: 0, officersRecruited: 0, officersLost: 0, troopsLost: 0, troopsKilled: 0, months: 0 },
@@ -439,6 +448,7 @@ export function createGame(opts = {}) {
       governor: null,
       items: [],
       gateBroken: false,
+      gear: { chukcha: 0, unje: 0, poseok: 0 }, // 성에 쌓아 둔 공성 병기 (src/data/gear.js)
       originalOwner: def.owner,
       capturedMonth: null,
     };
@@ -530,6 +540,8 @@ export function createGame(opts = {}) {
     state.flags.tangAggroMonths = 18;
   }
 
+  // 사람은 첫 계절의 국책을 고르는 일부터 시작한다
+  if (state.player) state.policy[state.player] = { season: -1, ids: [], open: true };
   if (state.player) log(state, `${scenario.year}년 ${scenario.month}월. ${scenario.name} — ${FACTIONS[state.player].name}의 군주가 되었습니다.`, 'system', state.player);
   return state;
 }
@@ -611,7 +623,8 @@ export function validateState(state) {
     }
     for (const o of officersOfFaction(state, fid)) {
       if (o.rank == null || o.rank < 0 || o.rank >= list.length) push(`장수 ${o.id}: 관등이 잘못됨`);
-      if (o.faction === 'silla' && o.rank > 0) {
+      // 국책 「골품 완화」로 열린 자리에 오른 장수(boneWaived)는 국책이 끝나도 그 자리에 있다
+      if (o.faction === 'silla' && o.rank > 0 && !o.boneWaived) {
         const need = rankMinBone(fid, list[o.rank], state.turn.year);
         if (boneById(o.bone).id > need) push(`장수 ${o.id}: 골품(${o.bone})이 ${list[o.rank].name}에 못 미침`);
       }

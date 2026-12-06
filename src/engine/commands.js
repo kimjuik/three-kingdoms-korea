@@ -11,12 +11,19 @@ import {
 import { launchAttack } from './war.js';
 import { deployFieldArmies } from './field.js';
 import { INTEL_MONTHS, SPY_COST, spyChance, takeReport } from './intel.js';
+import { policyMul, policyBonus } from './policy.js';
+import { oweGrowth, autoGrowth, learnableTraits } from './growth.js';
+import { tieWork } from './ties.js';
+import { houseWork, onAppointed, onGovernor } from './houses.js';
+import { seaCrossing } from './season.js';
+import { supplyOf, supplyMul } from './supply.js';
+import { GEAR, GEAR_IDS, GEAR_STOCK_MAX } from '../data/gear.js';
 import {
   GOLD_PER_RECRUIT, MAX_UNITS_PER_SIDE, MAX_TROOPS_PER_UNIT, MAX_MOVE_OFFICERS, TROOP_TYPE_IDS,
   STAT_NAMES,
 } from '../data/constants.js';
 import { clamp, withJosa } from '../core/util.js';
-import { rankList } from '../data/ranks.js';
+import { rankList, rankMinBone, boneById } from '../data/ranks.js';
 
 /**
  * @typedef {Object} CmdCtx
@@ -34,6 +41,7 @@ import { rankList } from '../data/ranks.js';
  * @property {boolean} [breakAlliance]
  * @property {string} [itemId]
  * @property {string} [sourceOfficerId]
+ * @property {string[]} [gear] 실고 가는 공성 병기
  *
  * @typedef {{ok: boolean, reason?: string, msgs?: string[], tone?: 'good'|'bad'|'neutral', data?: any}} CmdResult
  */
@@ -53,19 +61,30 @@ const SPEC_BONUS = { farm: 'rice', trade: 'salt', repair: 'iron' };
 const cityName = (id) => CITIES[id].def.name;
 const ko = (n) => Math.round(n).toLocaleString('ko-KR');
 
-/** 경험치를 주고 100이 될 때마다 능력치를 1 올린다 */
+/**
+ * 경험치를 주고 100이 될 때마다 한 번씩 성장한다. 사람의 장수는 무엇을 닦을지 직접 고르고(engine/growth.js),
+ * 컴퓨터의 장수는 저마다 알아서 닦는다
+ */
 export function gainExp(state, o, amount, statKey) {
   if (!o) return;
-  o.exp = (o.exp || 0) + amount;
+  o.exp = (o.exp || 0) + Math.round(amount * policyMul(state, o.faction, 'exp'));
   while (o.exp >= 100) {
     o.exp -= 100;
-    const key = statKey && o[statKey] < 100 ? statKey : STAT_KEYS.find((k) => o[k] < 100);
-    if (!key) {
+    if (!STAT_KEYS.some((k) => o[k] < 100) && !learnableTraits(o).length) {
       o.exp = 0;
       break;
     }
-    o[key] += 1;
-    if (o.faction === state.player) log(state, `${o.name}의 ${STAT_NAMES[key]}이(가) 1 올랐습니다.`, 'good', state.player);
+    if (o.faction && o.faction === state.player && o.status === 'active') {
+      // 사람의 장수는 달이 바뀔 때 무엇을 닦을지 고른다 (flushGrowth)
+      oweGrowth(o);
+      continue;
+    }
+    const text = autoGrowth(state, o, statKey);
+    if (!text) {
+      o.exp = 0;
+      break;
+    }
+    log(state, text, 'info', o.faction);
   }
 }
 
@@ -157,7 +176,11 @@ function developCmd(key, id, label, weights, trait) {
       const base = stat(state, o, weights[0]) * weights[2] + stat(state, o, weights[1]) * weights[3];
       let gain = base * 0.36 * rndRange(state, 0.8, 1.2) * (0.5 + c.order / 200) * Math.max(0, 1 - c[key] / 1100);
       if (hasTrait(state, o, trait)) gain *= 1.5;
+      gain *= tieWork(state, o) * houseWork(state, o); // 같은 성에 벗이 있으면 일이 잘 풀리고(engine/ties.js), 가문의 신뢰도 일에 스민다(engine/houses.js)
       if (SPEC_BONUS[id] && state.cities[c.id] && CITIES[c.id].def.spec === SPEC_BONUS[id]) gain *= 1.3;
+      if (key === 'agri') gain *= policyMul(state, c.owner, 'farmGain', 0.2);
+      else if (key === 'trade') gain *= policyMul(state, c.owner, 'tradeGain', 0.2);
+      else gain *= policyMul(state, c.owner, 'repairGain', 0.2);
       if (ctx.luck) gain *= 2;
       gain = Math.round(gain);
       if (gain < 1) {
@@ -194,6 +217,8 @@ const patrol = deferred({
     const c = getCity(state, ctx.cityId);
     let gain = (stat(state, o, 'war') * 0.4 + stat(state, o, 'cha') * 0.6) * 0.2 * (1.25 - c.order / 100) * rndRange(state, 0.8, 1.2);
     if (hasTrait(state, o, 'charm')) gain *= 1.3;
+    gain *= tieWork(state, o) * houseWork(state, o);
+    gain *= policyMul(state, c.owner, 'patrolGain', 0.2);
     if (ctx.luck) gain *= 2;
     gain = c.order >= 100 ? 0 : Math.round(gain);
     c.order = clamp(c.order + gain, 0, 100);
@@ -221,10 +246,10 @@ export function maxRecruit(state, cityId, officer) {
     n = Math.floor(n * eff);
     if (hasTrait(state, officer, 'recruit')) n = Math.floor(n * 1.1);
   }
-  return Math.max(0, n);
+  return Math.max(0, Math.floor(n * policyMul(state, c.owner, 'levyAmount')));
 }
 
-const levyCost = (state, c, n) => Math.ceil(n * GOLD_PER_RECRUIT * factionBonus(state, c.owner, 'recruitCost', 1));
+export const levyCostOf = (state, c, n) => Math.ceil(n * GOLD_PER_RECRUIT * factionBonus(state, c.owner, 'recruitCost', 1) * policyMul(state, c.owner, 'levyCost', 0.2));
 
 const levy = deferred({
   id: 'levy', cat: 'military', name: '징병', officers: [1, 1], stat: 'cha', desc: '인구를 병사로 모은다. 금이 들고 치안이 조금 내려간다.',
@@ -239,7 +264,7 @@ const levy = deferred({
   },
   pay(state, ctx) {
     const c = getCity(state, ctx.cityId);
-    const cost = levyCost(state, c, Math.floor(ctx.amount));
+    const cost = levyCostOf(state, c, Math.floor(ctx.amount));
     c.gold -= cost;
     return { gold: cost, food: 0 };
   },
@@ -248,7 +273,7 @@ const levy = deferred({
     const o = getOfficer(state, ctx.officerIds[0]);
     const c = getCity(state, ctx.cityId);
     const n = Math.floor(ctx.amount);
-    const cost = levyCost(state, c, n);
+    const cost = levyCostOf(state, c, n);
     c.pop -= n;
     // 행운: 이미 길러진 장정들이라 훈련도가 떨어지지 않고 치안도 흔들리지 않는다
     if (!ctx.luck) c.training = Math.round((c.training * c.troops + 15 * n) / (c.troops + n));
@@ -276,8 +301,10 @@ const train = deferred({
     const c = getCity(state, ctx.cityId);
     let gain = (stat(state, o, 'war') * 0.5 + stat(state, o, 'lead') * 0.5) * 0.24 * (1.1 - c.training / 110) * rndRange(state, 0.85, 1.15);
     if (hasTrait(state, o, 'drill')) gain *= 1.5;
+    gain *= tieWork(state, o) * houseWork(state, o);
     if (CITIES[c.id].def.spec === 'horse') gain *= 1.3;
     gain *= 1 + factionBonus(state, c.owner, 'trainBonus', 0);
+    gain *= policyMul(state, c.owner, 'trainGain', 0.2) * supplyMul(supplyOf(state, c.id));
     if (ctx.luck) gain *= 2;
     gain = c.training >= 100 ? 0 : Math.round(gain);
     c.training = clamp(c.training + gain, 0, 100);
@@ -346,6 +373,11 @@ const attack = {
       if (t.owner === 'neutral' && c.owner === 'neutral') return fail('재야 세력끼리는 칠 수 없습니다.');
       const reach = canReach(state, c.id, t.id);
       if (!reach.ok) return fail(reach.reason);
+      // 해로는 계절에 따라 떠날 수 없거나 풍랑이 크다 (engine/season.js)
+      if (reach.sea) {
+        const cross = seaCrossing(state, c.owner, state.turn.month, ctx.officerIds.some((id) => hasTrait(state, getOfficer(state, id), 'navy')));
+        if (!cross.ok) return fail(cross.reason);
+      }
       if (allied(state, c.owner, t.owner) && !ctx.breakAlliance) return fail('동맹 세력입니다. 동맹을 깨야 공격할 수 있습니다.');
     }
     if (!ctx.units || !ctx.units.length) return fail('출전 부대를 편성해 주십시오.');
@@ -367,6 +399,13 @@ const attack = {
     if (total > c.troops) return fail('보유 병력보다 많이 출전시킬 수 없습니다.');
     if ((ctx.provisions || 0) > c.food) return fail('군량이 부족합니다.');
     if (total < 500) return fail('병력이 너무 적습니다. (최소 500)');
+    // 병기: 성에 쌓아 둔 것만 한 번씩 실고 간다 (src/data/gear.js)
+    const gear = ctx.gear || [];
+    if (new Set(gear).size !== gear.length) return fail('같은 병기를 두 번 싣을 수 없습니다.');
+    for (const id of gear) {
+      if (!GEAR[id]) return fail('없는 병기입니다.');
+      if (!((c.gear?.[id] || 0) > 0) && !(state.pending?.orders || []).some((o) => o.cmdId === 'gear' && o.cityId === c.id && o.ctx?.sub === id)) return fail(`${GEAR[id].name}이(가) 없습니다. [병기]로 먼저 만드십시오.`);
+    }
     return null;
   },
   run(state, ctx) {
@@ -379,10 +418,12 @@ const attack = {
     const reach = t ? canReach(state, c.id, t.id) : { ok: true, sea: false };
     const total = ctx.units.reduce((s, u) => s + u.troops, 0);
     const hasNavy = ctx.officerIds.some((id) => hasTrait(state, getOfficer(state, id), 'navy'));
-    // 해로를 건너는데 수군 특기가 없으면 풍랑으로 병력을 잃는다
+    // 해로를 건너는데 수군 특기가 없으면 풍랑으로 병력을 잃는다 (장마철에는 아예 뜨지 못한다)
     let lost = 0;
-    if (reach.sea && !hasNavy && !FACTIONS[c.owner]?.bonus?.seaLossFree) {
-      lost = Math.round(total * 0.1);
+    if (reach.sea && !hasNavy) {
+      const cross = seaCrossing(state, c.owner, state.turn.month, hasNavy);
+      if (!cross.ok) return fail(cross.reason);
+      lost = Math.round(total * cross.loss);
       let remain = lost;
       for (const u of ctx.units) {
         const cut = Math.min(Math.max(0, u.troops - 1), remain);
@@ -410,6 +451,8 @@ const attack = {
     }
     c.troops -= total;
     c.food -= ctx.provisions || 0;
+    // 실고 간 병기는 병기고에서 뺀다. 쓰고 남은 것은 돌아오지 않는다
+    for (const id of ctx.gear || []) c.gear[id] = Math.max(0, (c.gear[id] || 0) - 1);
     for (const id of ctx.officerIds) {
       const o = getOfficer(state, id);
       o.acted = true;
@@ -417,12 +460,49 @@ const attack = {
     }
     if (!unitList.length) return fail('해로의 풍랑으로 원정군이 궤멸했습니다.');
     const ctxBattle = launchAttack(state, {
-      from: c.id, to: t.id, units: unitList, provisions: ctx.provisions || 0, bySea: !!reach.sea,
+      from: c.id, to: t.id, units: unitList, provisions: ctx.provisions || 0, bySea: !!reach.sea, gear: ctx.gear || [],
     });
     state.pending.battles.push(ctxBattle);
     return ok(sailed, 'neutral', { battle: ctxBattle });
   },
 };
+
+/** 성에 둘 수 있는 병기의 수 */
+export { GEAR_STOCK_MAX };
+/** 병기 제작: 한 달 걸려 공성 병기를 하나 만든다. 전쟁을 일으킬 때 실고 간다 */
+const gearCmd = deferred({
+  id: 'gear', cat: 'military', name: '병기', officers: [1, 1], stat: 'int', desc: '공성 병기를 만든다. 전쟁을 일으킬 때 실고 간다.',
+  subs: GEAR_IDS.map((id) => ({ id, name: GEAR[id].name, cost: GEAR[id].cost, desc: GEAR[id].desc })),
+  can(state, ctx) {
+    const e = needOfficers(state, ctx);
+    if (e) return e;
+    const def = GEAR[ctx.sub];
+    if (!def) return fail('만들 병기를 선택해 주십시오.');
+    const c = getCity(state, ctx.cityId);
+    const o = getOfficer(state, ctx.officerIds[0]);
+    if (c.gold < def.cost) return fail('금이 부족합니다.');
+    if ((c.gear?.[def.id] || 0) >= GEAR_STOCK_MAX) return fail(`${def.name}은(는) ${GEAR_STOCK_MAX}개까지 둘 수 있습니다.`);
+    // 포석은 정교한 기계라 공성에 밝은 장수가 만들어야 한다
+    if (def.id === 'poseok' && !hasTrait(state, o, 'siege') && stat(state, o, 'int') < 70) return fail('포석은 공성 특기가 있거나 지력 70 이상인 장수가 만들 수 있습니다.');
+    return null;
+  },
+  pay(state, ctx) {
+    const c = getCity(state, ctx.cityId);
+    const cost = GEAR[ctx.sub].cost;
+    c.gold -= cost;
+    return { gold: cost, food: 0 };
+  },
+  luck: { title: '명장(名匠)', text: '장인이 손이 풀려 하나를 더 만들었다.' },
+  effect(state, ctx) {
+    const o = getOfficer(state, ctx.officerIds[0]);
+    const c = getCity(state, ctx.cityId);
+    const def = GEAR[ctx.sub];
+    c.gear = c.gear || {};
+    const n = ctx.luck ? 2 : 1;
+    c.gear[def.id] = Math.min(GEAR_STOCK_MAX, (c.gear[def.id] || 0) + n);
+    return ok([`${o.name}: ${def.name}을(를) ${n > 1 ? '둘' : '하나'} 만들었습니다. (${cityName(c.id)} 보유 ${c.gear[def.id]})`], 'good', { gear: def.id, n });
+  },
+});
 
 const market = deferred({
   id: 'market', cat: 'misc', name: '거래', officers: [1, 1], stat: 'pol', desc: '상인과 식량을 사고판다. 계절에 따라 가격이 다르다.',
@@ -481,6 +561,7 @@ export function marketRate(state, cityId, officer) {
   if (m >= 8 && m <= 10) buy = 10;
   else if (m >= 3 && m <= 5) buy = 6;
   if (officer && hasTrait(state, officer, 'trade')) buy *= 1.1;
+  buy *= policyMul(state, getCity(state, cityId)?.owner, 'marketBuy');
   return { buy: Math.round(buy * 10) / 10, sell: officer && hasTrait(state, officer, 'trade') ? 18 : 20 };
 }
 
@@ -494,7 +575,8 @@ const search = deferred({
     const o = getOfficer(state, ctx.officerIds[0]);
     const c = getCity(state, ctx.cityId);
     const cha = stat(state, o, 'cha');
-    const roll = rnd(state) * (hasTrait(state, o, 'lore') ? 1 : 1.25);
+    // 낮은 판이 좋은 것이다. 학문 특기와 구재 국책은 판을 낮춰 좋은 것을 찾기 쉽게 한다
+    const roll = (rnd(state) * (hasTrait(state, o, 'lore') ? 1 : 1.25)) / policyMul(state, c.owner, 'search', 0.2);
     const hidden = hiddenInCity(state, c.id);
     // 행운이면 그 도시에서 가장 귀한 것(인재 → 보물 → 재물)을 찾는다
     if (hidden.length && (ctx.luck || rndChance(state, 0.4 + cha / 300))) {
@@ -558,6 +640,7 @@ const recruit = deferred({
     const talent = (t.lead + t.war + t.int + t.pol + t.cha) / 5;
     let p = 0.3 + stat(state, o, 'cha') / 300 + stat(state, o, 'pol') / 500 + factionBonus(state, c.owner, 'recruitChance', 0) + (100 - t.loyalty) / 600;
     if (hasTrait(state, o, 'charm')) p += 0.2;
+    p += policyBonus(state, c.owner, 'recruitChance');
     p -= Math.max(0, talent - 70) / 180;
     p = clamp(p, 0.05, 0.95);
     if (!ctx.luck && !rndChance(state, p)) {
@@ -586,8 +669,9 @@ const govern = {
     if (err) return err;
     const t = getOfficer(state, ctx.targetOfficerId);
     const c = getCity(state, ctx.cityId);
+    const houseNote = onGovernor(state, t, c.governor);
     c.governor = t.id;
-    return ok([`${t.name}을(를) ${cityName(c.id)}의 태수로 임명했습니다.`], 'neutral', { governor: t.id });
+    return ok([`${t.name}을(를) ${cityName(c.id)}의 태수로 임명했습니다.${houseNote ? ` (${houseNote})` : ''}`], 'neutral', { governor: t.id });
   },
 };
 
@@ -887,7 +971,7 @@ const diplomacy = deferred({
     const me = c.owner;
     const you = ctx.targetFactionId;
     const dip = stat(state, o, 'cha') * 0.5 + stat(state, o, 'pol') * 0.5;
-    const bonus = hasTrait(state, o, 'diplomat') ? 1.3 : 1;
+    const bonus = (hasTrait(state, o, 'diplomat') ? 1.3 : 1) * policyMul(state, me, 'diplomacy');
     const isMine = me === state.player;
     if (sub.id === 'gift') {
       const gold = Math.floor(ctx.amount);
@@ -953,19 +1037,24 @@ const appoint = {
     const list = rankList(t.faction);
     const diff = t.rank - r;
     t.rank = r;
+    // 국책 「골품 완화」로 열린 자리에 오른 낮은 골품의 장수는 파격 등용이다. 국책이 끝나도 자리를 지킨다
+    const boneNeed = rankMinBone(t.faction, list[r], state.turn.year);
+    if (boneNeed > 0 && boneById(t.bone).id > boneNeed) t.boneWaived = true;
     const gain = diff > 0 ? Math.round(5 + diff * 3 + ((list.length - r) / list.length) * 6) : diff < 0 ? -Math.round(4 + -diff * 2) : 0;
     t.loyalty = clamp(t.loyalty + gain, 0, 100);
     const after = list[r];
-    return ok([diff > 0
+    // 가문의 신뢰: 높은 자리는 그 가문을 우대하고 다른 가문의 시기를 산다 (engine/houses.js)
+    const houseNote = onAppointed(state, t, r);
+    return ok([(diff > 0
       ? `${t.name}을(를) ${after.name}(${after.hanja})에 임명했다. 충성도가 ${gain} 올랐다. 지휘 한도 ${ko(commandCap(state, t))}명.`
       : diff < 0
         ? `${t.name}을(를) ${before.name}에서 ${after.name}(${after.hanja})으로 옮겼다. 충성도가 ${-gain} 내려갔다.`
-        : `${t.name}의 관등은 그대로다.`], diff >= 0 ? 'good' : 'bad', { gain });
+        : `${t.name}의 관등은 그대로다.`) + (houseNote ? ` (${houseNote})` : '')], diff >= 0 ? 'good' : 'bad', { gain });
   },
 };
 
 /** @type {Record<string, any>} */
-export const COMMANDS = { farm, trade: tradeDev, repair, patrol, levy, train, move, attack, search, recruit, appoint, govern, reward, give, council, scheme, spy, diplomacy, market };
+export const COMMANDS = { farm, trade: tradeDev, repair, patrol, levy, train, move, attack, gear: gearCmd, search, recruit, appoint, govern, reward, give, council, scheme, spy, diplomacy, market };
 export const COMMAND_LIST = Object.values(COMMANDS);
 export const COMMAND_IDS = Object.keys(COMMANDS);
 

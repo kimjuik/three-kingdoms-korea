@@ -12,6 +12,7 @@ const OUT_MS = 320;
 
 let timers = [];
 let shown = [];
+let doneTimer = null;
 
 function dismiss(el) {
   if (!el.isConnected || el.classList.contains('out')) return;
@@ -20,6 +21,28 @@ function dismiss(el) {
 }
 
 function cardHtml(state, r) {
+  // 위임 보고는 성 하나의 명령이 아니라 여러 성의 태수가 마친 일을 묶은 것이다
+  if (r.cmdId === 'delegate') {
+    const head = r.msgs.filter((m) => !m.startsWith('('));
+    const rest = r.msgs.filter((m) => m.startsWith('('));
+    return `
+    <div class="result-pop-head"><b>위임 보고</b></div>
+    <div class="result-pop-text">${esc(head.join(' '))}</div>
+    ${rest.length ? `<div class="result-pop-sub">${esc(rest.join(' '))}</div>` : ''}
+  `;
+  }
+  // 대업 달성은 성 하나의 명령이 아니라 나라의 일이다
+  if (r.cmdId === 'objective') {
+    // 받은 것은 가운데점으로 잇고, 맨 뒤의 "다음 대업은 …"은 작은 글씨로 붙인다
+    const tail = r.msgs.filter((m) => /다음 대업은|세 대업을 모두/.test(m));
+    const got = r.msgs.filter((m) => !tail.includes(m));
+    return `
+    <div class="result-pop-head"><b>대업 달성</b> <span class="tag gold">大業</span></div>
+    <span class="result-pop-luck">「${esc(r.title)}」</span>
+    <div class="result-pop-text">${esc(got.join(' · '))}</div>
+    ${tail.length ? `<div class="result-pop-sub">${esc(tail.join(' '))}</div>` : ''}
+  `;
+  }
   const cmd = COMMANDS[r.cmdId];
   const o = getOfficer(state, r.officerIds[0]);
   const city = CITIES[r.cityId]?.def.name || '';
@@ -40,6 +63,9 @@ export function clearResultPopups() {
   for (const t of timers) clearTimeout(t);
   timers = [];
   shown = [];
+  // 거두면 뒤이을 일도 없던 것이 된다 (다른 저장본을 불러온 경우 등)
+  if (doneTimer) clearTimeout(doneTimer);
+  doneTimer = null;
   const root = document.getElementById('result-root');
   if (root) root.innerHTML = '';
 }
@@ -64,8 +90,9 @@ function anchor(root) {
  * 결과 팝업을 차례로 띄운다.
  * @param {any} state
  * @param {Array<{cmdId:string, cityId:string, officerIds:string[], tone:string, msgs:string[], luck:{title:string,text:string}|null}>} results
+ * @param {() => void} [onDone] 마지막 장이 사라진 뒤에 할 일. 기다리는 결정(성장·사건) 창은 결과를 다 보여 준 뒤에 열리도록 이때 부른다
  */
-export function showResultPopups(state, results) {
+export function showResultPopups(state, results, onDone) {
   const root = document.getElementById('result-root');
   if (!root || !results?.length) return;
   clearResultPopups();
@@ -77,9 +104,9 @@ export function showResultPopups(state, results) {
       if (!root.isConnected) return;
       const el = document.createElement('div');
       el.className = `result-pop ${r.tone === 'bad' ? 'bad' : r.tone === 'good' ? 'good' : ''}${r.luck ? ' luck' : ''}`;
-      const o = getOfficer(state, r.officerIds[0]);
+      const o = r.officerIds ? getOfficer(state, r.officerIds[0]) : null;
       el.innerHTML = `
-        <div class="officer-portrait">${o ? renderPortrait(state, o, { size: 40 }) : ''}</div>
+        ${o ? `<div class="officer-portrait">${renderPortrait(state, o, { size: 40 })}</div>` : ''}
         <div class="result-pop-main">${cardHtml(state, r)}</div>
       `;
       root.appendChild(el);
@@ -89,4 +116,5 @@ export function showResultPopups(state, results) {
       timers.push(setTimeout(() => dismiss(el), STAY_MS));
     }, i * gap));
   });
+  if (onDone) doneTimer = setTimeout(() => { doneTimer = null; onDone(); }, (results.length - 1) * gap + STAY_MS + OUT_MS);
 }

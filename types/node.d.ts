@@ -12,3 +12,8 @@ declare module 'node:os' { export const networkInterfaces: any; }
 declare module 'node:net' { export const connect: any; }
 declare module 'node:url' { export const fileURLToPath: any; }
 declare const process: { env: Record<string, string | undefined>; cwd(): string; argv: string[]; exit(code?: number): never };
+declare module 'node:fs' {
+  export function readFileSync(path: any, encoding: 'utf8'): string;
+  export function existsSync(path: any): boolean;
+  export function readdirSync(path: any): string[];
+}

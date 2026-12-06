@@ -8,6 +8,17 @@ export function hashString(str) {
   return h >>> 0;
 }
 
+/**
+ * 문자열에서 [0,1) 난수 하나. 게임 상태(난수 시드)를 건드리지 않는 한 번용 추첨에 쓴다.
+ * FNV 해시는 끝 글자만 다른 두 문자열의 값을 거의 같게 내므로(차이가 소수 하나만큼) 섞어서 뿌린다
+ */
+export function hashUnit(str) {
+  let t = hashString(str);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 export function mulberry32(state) {
   let a = state >>> 0;
   return function () {

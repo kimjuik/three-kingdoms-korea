@@ -1,6 +1,7 @@
 // 저장과 불러오기. 상태 전체를 JSON으로 localStorage 슬롯에 넣는다.
 import { GAME_VERSION, SAVE_KEY_PREFIX } from '../data/constants.js';
 import { recallAllFieldArmies } from './field.js';
+import { wallTier } from './battlekit.js';
 
 export const SLOTS = [1, 2, 3, 4];
 export const AUTOSAVE_SLOT = 0;
@@ -92,6 +93,9 @@ export function deleteSlot(slot) {
 
 /** 불러온 상태가 빠진 필드 없이 온전한지 점검한다 */
 export function hydrate(state) {
+  state.objectives = state.objectives || { stage: 0, done: [] }; // 시나리오의 대업 진행 (engine/objectives.js)
+  state.ties = state.ties || []; // 사람의 선택으로 맺은 인물 관계 (engine/ties.js)
+  state.houses = state.houses || {}; // 가문의 신뢰 (engine/houses.js). 없는 가문은 50으로 시작한다
   state.pending = state.pending || {};
   state.pending.battles = state.pending.battles || [];
   state.pending.decisions = state.pending.decisions || [];
@@ -109,6 +113,23 @@ export function hydrate(state) {
   state.settings = state.settings || { events: true, autosave: true, onMapBattle: false };
   // 첩보가 없던 저장본: 아무 보고도 없는 상태로 시작한다
   state.intel = state.intel || {};
+  // 국책이 없던 저장본: 아무 국책도 세우지 않은 상태로 이번 계절부터 고른다
+  state.policy = state.policy || {};
+  // 병기고가 없던 저장본: 빈 병기고에서 시작한다
+  for (const c of Object.values(state.cities || {})) c.gear = { chukcha: 0, unje: 0, poseok: 0, ...(c.gear || {}) };
+  // 전투의 종류·진형·성벽 등급·원정 조건이 없던 저장본의 진행 중인 전투는 공방전으로 이어간다
+  for (const b of state.pending.battles) {
+    if (!b.kind) b.kind = 'siege';
+    if (b.sortie == null) b.sortie = 'none';
+    if (!b.form) b.form = { attacker: 'hakik', defender: 'hakik' };
+    if (!b.wallTier) b.wallTier = wallTier(b.city?.defense || 200);
+    if (!b.campaign) b.campaign = { morale: 0, move: 0, prov: 1, winter: false, supply: 0 };
+    for (const u of b.units || []) {
+      if (!u.buff) u.buff = { atk: 0, def: 0, move: 0, days: 0 };
+      if (!u.gear) u.gear = [];
+      if (!u.gearUses) u.gearUses = {};
+    }
+  }
   // 전투 방식이 기록되지 않은 저장본은 전용 전장(격자 전투)이 기본이다
   if (typeof state.settings.onMapBattle !== 'boolean') state.settings.onMapBattle = false;
   // 지도 위 직접 전투로 진행되던 저장본: 지도 위 부대를 본국으로 돌려보내고 전용 전장으로 이어간다

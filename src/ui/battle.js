@@ -1,17 +1,22 @@
 // 전술 전투 화면 (15×13 격자). 차례는 진영 단위로 바뀌고, 한 번에 한 부대가 움직인다.
 // 이동 후 공격·공성·일기토·책략을 한 번에 지시할 수 있고, 위임하면 컴퓨터가 끝까지 진행한다.
+// 전투는 공방전·야전·해전 셋이다. 시작 창에서 진형을 고르고, 수비군이면 출격할지, 원정군이면 쳐나온 적과 맞설지 정한다.
 // 격자는 회화 텍스처 타일, 부대는 병과 미니어처이다. 휠·핀치·두 번 탭으로 확대하고 끌어서 판을 돌린다.
 import {
   unitById, sideUnits, unitAt, tile, structureAt, reachable, availableTactics,
-  act, aiStep, playerSide, TACTICS, BATTLE_WIDTH, BATTLE_HEIGHT,
+  act, aiStep, playerSide, TACTICS, BATTLE_WIDTH, BATTLE_HEIGHT, chooseSortie, declineField, setFormation, abortAttack,
 } from '../engine/war.js';
+import { BATTLE_KINDS, WALL_TIERS, climbTargets, poseokTargets } from '../engine/battlekit.js';
 import { getOfficer, stat } from '../engine/state.js';
 import { FACTIONS } from '../data/factions.js';
 import { CITIES } from '../data/cities.js';
 import { TROOP_TYPES, TERRAIN } from '../data/constants.js';
+import { FORMATIONS, FORMATION_IDS } from '../data/formations.js';
+import { UNIQUE_MAP } from '../data/tactics.js';
+import { GEAR } from '../data/gear.js';
 import { clamp, esc, fmtNum, josa } from '../core/util.js';
 import { renderPortrait, portraitImageFor } from './portrait.js';
-import { TILE_ART, GROUND_ART, DECAL_ART, unitArt } from './assets.js';
+import { TILE_ART, GROUND_ART, DECAL_ART, unitArt, SHIP_ART } from './assets.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CELL = 48; // 격자 한 칸의 판 좌표
@@ -23,6 +28,8 @@ const ART_SCALE = 1.32;
 const WEATHER_LABEL = { clear: '맑음', rain: '비 · 궁병 약화', snow: '눈 · 기병 느림' };
 /** 날씨별로 판 위에 얹는 색 (비는 차갑게, 눈은 하얗게) */
 const WEATHER_TINT = { rain: ['#24364d', 0.2], snow: ['#e6eef8', 0.3] };
+/** 아군 전체를 북돋거나 적 전체를 흔드는 고유 전법 (대상을 고르지 않고 제자리에서 쓴다) */
+const TEAM_KINDS = ['army', 'debuff', 'heal', 'wall'];
 const dist = (ax, ay, bx, by) => Math.max(Math.abs(ax - bx), Math.abs(ay - by));
 const idxOf = (x, y) => y * BATTLE_WIDTH + x;
 const keyOf = (x, y) => `${x},${y}`;
@@ -77,6 +84,8 @@ export class BattleView {
     this.sideTab = 'units';
     this.tween = null;
     this.timers = []; // 연출용 지연 타이머
+    this.abortArmed = false; // 회군 버튼을 한 번 누른 상태 (한 번 더 눌러야 물러난다)
+    this.fieldAccepted = false; // 쳐나온 적군과의 야전을 받아들이기로 했다
     /** 지형 가림막 (물길·숲·언덕). 종류 → PNG 데이터 주소 */
     this._masks = {};
     // 좁은 화면에서 칸 크기를 화면에 맞춰 잡는 동안 true. 사용자가 직접 확대하면 끈다
@@ -150,7 +159,7 @@ export class BattleView {
     this._consumeEvents(before);
     this.fxEvents = b.events.slice(before);
     this.render();
-    if (!this.duel && !this.duelRequest) this._kick();
+    if (!this.duelRequest) this._resumeAfterDuel();
   }
 
   /** 이번 행동으로 생긴 일기토 결과를 찾아 띄운다 */
@@ -168,7 +177,26 @@ export class BattleView {
     this._consumeEvents(before);
     this.fxEvents = b.events.slice(before);
     this.render();
-    if (!this.duel) this._kick();
+    this._resumeAfterDuel();
+  }
+
+  /**
+   * 일기토 결과 창이 떠 있으면 진행을 멈춘다. 직접 지휘 중에는 사람이 닫지만,
+   * 위임 중에는 잠시 보여 주고 저절로 닫아 이어 간다
+   */
+  _resumeAfterDuel() {
+    if (!this.duel) {
+      this._kick();
+      return;
+    }
+    if (!this.autoPlay) return;
+    const shown = this.duel;
+    this.timers.push(setTimeout(() => {
+      if (this.duel !== shown) return;
+      this.duel = null;
+      this.render();
+      this._kick();
+    }, 2400));
   }
 
   _doPlayerAction(partial) {
@@ -219,11 +247,19 @@ export class BattleView {
     else if (mode === 'duel') {
       if (u.lastDuelDay !== b.day) within(enemies.filter((e) => e.lastDuelDay !== b.day), 1, 1);
     } else if (mode === 'tactic') {
+      // 고유 전법(결정타·저격·화공)은 제 사거리가 따로 있다 (src/data/tactics.js)
+      const ut = tacticId ? UNIQUE_MAP[tacticId] : null;
       if (tacticId === 'charge') within(enemies, 1, 1);
       else if (tacticId === 'volley') within(enemies, 2, type.range);
       else if (tacticId === 'confuse') within(enemies, 1, 2);
       else if (tacticId === 'heal') within(friends, 0, 1);
+      else if (tacticId === 'fire' || ut?.kind === 'fire') within(enemies, 1, 3);
+      else if (ut) within(enemies, 1, ut.range || type.range);
       else if (tacticId === 'surprise' || tacticId === 'awe') within(enemies, 1, type.range);
+    } else if (mode === 'climb' || mode === 'poseok') {
+      // 운제·포석은 제자리에서 쓴다. 누를 수 있는 칸은 목표 그 자리다
+      const spots = mode === 'climb' ? climbTargets(b, u) : poseokTargets(b, u);
+      for (const p of spots) if (!(p.x === u.x && p.y === u.y)) plan.set(keyOf(p.x, p.y), idxOf(u.x, u.y));
     } else if (mode === 'siege') {
       for (const key of [...Object.keys(b.walls), ...Object.keys(b.gates)]) {
         const i = Number(key);
@@ -424,6 +460,7 @@ export class BattleView {
    */
   _tilesSvg() {
     const b = this.battle;
+    const naval = b.kind === 'naval';
     const group = { water: [], forest: [], hill: [], fort: [] };
     const bridges = []; // 다리는 나무보다 아래, 성벽보다 아래
     const walls = [];
@@ -551,8 +588,13 @@ export class BattleView {
     for (let x = 1; x < b.w; x++) grid += `M${x * CELL},0 V${BOARD_H}`;
     for (let y = 1; y < b.h; y++) grid += `M0,${y * CELL} H${BOARD_W}`;
     const tint = WEATHER_TINT[b.weather];
-    return `<rect x="-400" y="-400" width="${BOARD_W + 800}" height="${BOARD_H + 800}" fill="#0b0f16"/>
+    // 해전: 왼쪽은 모두 바다(물 무늬가 그 위를 덮는다)이고 오른쪽 두 열만 지면 그림이 보이는 해안이다
+    const shoreX = (b.w - 2) * CELL;
+    return `<rect x="-400" y="-400" width="${BOARD_W + 800}" height="${BOARD_H + 800}" fill="${naval ? '#06141a' : '#0b0f16'}"/>
       <image href="${GROUND_ART}" x="0" y="0" width="${BOARD_W}" height="${BOARD_H}" preserveAspectRatio="xMidYMid slice"/>
+      ${naval ? `<rect x="0" y="0" width="${shoreX}" height="${BOARD_H}" fill="#0c2b34"/>
+      <rect x="${shoreX}" y="0" width="${CELL}" height="${BOARD_H}" fill="rgba(201,178,122,0.3)"/>
+      <rect x="${shoreX}" y="0" width="2.5" height="${BOARD_H}" fill="rgba(230,214,170,0.55)"/>` : ''}
       <g data-role="terrain">${patches}${flat.join('')}</g>
       <g data-role="tall">${tall.sort((p, q) => p.y - q.y).map((o) => o.svg).join('')}</g>
       <path d="${grid}" fill="none" stroke="rgba(8,10,14,0.17)" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>
@@ -617,9 +659,11 @@ export class BattleView {
 
   _unitsSvg(u, pSide) {
     const b = this.battle;
+    const naval = b.kind === 'naval';
     // 아래쪽 부대가 위쪽 부대를 가리도록 행 순서로 그린다
     const list = b.units.filter((uu) => !uu.gone && uu.troops > 0).sort((a, c) => a.y - c.y || a.x - c.x);
     const bodies = [];
+    const ships = [];
     const labels = [];
     for (const uu of list) {
       const px = uu.x * CELL;
@@ -630,19 +674,48 @@ export class BattleView {
       const isReady = uu.side === pSide && !uu.acted && !isCur;
       // 공격군(왼쪽)은 오른쪽을, 수비군은 왼쪽을 바라보도록 그림을 좌우로 뒤집는다
       const mirror = uu.side === 'attacker';
+      if (naval) {
+        // 해전: 부대는 배 위에 선다. 배 그림은 오른쪽을 향하므로 수비군만 뒤집는다. 갑판(그림의 57% 지점)을 부대 발밑에 맞춘다
+        const size = CELL * 2.5;
+        ships.push(`<g data-unit="${uu.uid}" style="transform:translate(${px}px,${py}px);pointer-events:none;opacity:${uu.acted ? 0.72 : 1}">
+          <ellipse cx="${CELL / 2}" cy="${CELL * 0.98}" rx="${CELL * 1.05}" ry="${CELL * 0.14}" fill="rgba(2,10,14,0.5)"/>
+          <g ${uu.side === 'defender' ? `transform="translate(${CELL},0) scale(-1,1)"` : ''}>
+            <image href="${SHIP_ART}" x="${(CELL / 2 - size / 2).toFixed(1)}" y="${(CELL * 0.86 - size * 0.57).toFixed(1)}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 3px 4px rgba(0,0,0,0.75))"/>
+          </g>
+        </g>`);
+      }
       bodies.push(`<g data-unit="${uu.uid}" data-cell="${keyOf(uu.x, uu.y)}" style="transform:translate(${px}px,${py}px);cursor:pointer;opacity:${uu.acted ? 0.72 : 1}">
-        ${isCur ? `<ellipse cx="${CELL / 2}" cy="${CELL * 0.86}" rx="${CELL * 0.52}" ry="${CELL * 0.2}" fill="none" stroke="#f3dba0" stroke-width="2" stroke-dasharray="6 4" class="bu-cur"/>` : ''}
-        <ellipse cx="${CELL / 2}" cy="${CELL * 0.8}" rx="${CELL * 0.62}" ry="${CELL * 0.4}" fill="url(#bt-pool)"/>
-        <ellipse cx="${CELL / 2}" cy="${CELL * 0.86}" rx="${CELL * 0.43}" ry="${CELL * 0.15}" fill="${f.color}" opacity="0.42"/>
-        <ellipse cx="${CELL / 2}" cy="${CELL * 0.86}" rx="${CELL * 0.43}" ry="${CELL * 0.15}" fill="none" stroke="${f.color}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
-        <g ${mirror ? `transform="translate(${CELL},0) scale(-1,1)"` : ''}>
+        ${isCur ? `<ellipse cx="${CELL / 2}" cy="${CELL * 0.86}" rx="${CELL * (naval ? 1.0 : 0.52)}" ry="${CELL * (naval ? 0.26 : 0.2)}" fill="none" stroke="#f3dba0" stroke-width="2" stroke-dasharray="6 4" class="bu-cur"/>` : ''}
+        ${naval ? '' : `<ellipse cx="${CELL / 2}" cy="${CELL * 0.8}" rx="${CELL * 0.62}" ry="${CELL * 0.4}" fill="url(#bt-pool)"/>`}
+        ${naval ? `<ellipse cx="${CELL / 2}" cy="${CELL * 0.95}" rx="${CELL * 0.88}" ry="${CELL * 0.13}" fill="none" stroke="${f.color}" stroke-width="1.6" vector-effect="non-scaling-stroke" opacity="0.85"/>` : `<ellipse cx="${CELL / 2}" cy="${CELL * 0.86}" rx="${CELL * 0.43}" ry="${CELL * 0.15}" fill="${f.color}" opacity="0.42"/>
+        <ellipse cx="${CELL / 2}" cy="${CELL * 0.86}" rx="${CELL * 0.43}" ry="${CELL * 0.15}" fill="none" stroke="${f.color}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`}
+        <g transform="translate(${CELL / 2},${CELL * 0.86}) scale(${naval ? 0.62 : 1}) translate(${-CELL / 2},${-CELL * 0.86})"><g ${mirror ? `transform="translate(${CELL},0) scale(-1,1)"` : ''}>
           <image href="${unitArt(uu.type)}" x="${-CELL * 0.16}" y="${-CELL * 0.42}" width="${CELL * ART_SCALE}" height="${CELL * ART_SCALE}" preserveAspectRatio="xMidYMid meet" style="filter:drop-shadow(0 0 3px rgba(255,236,190,0.55)) drop-shadow(0 2px 2px rgba(0,0,0,0.75))"/>
-        </g>
+        </g></g>
       </g>`);
       labels.push(this._unitLabel(uu, f, type, isCur, isReady));
     }
     // 이름표는 다른 부대의 그림에 가려지지 않도록 모든 부대 위에 얹는다
-    return `<g data-role="units">${bodies.join('')}</g><g data-role="unit-labels" pointer-events="none">${labels.join('')}</g>`;
+    return `<g data-role="ships">${ships.join('')}</g><g data-role="units">${bodies.join('')}</g><g data-role="unit-labels" pointer-events="none">${labels.join('')}</g>`;
+  }
+
+  /** 이 부대가 쓸 수 있는 전법과 그 쓰는 방식. 고유 전법과 병기는 못 쓸 때도 이유와 함께 보여 준다 */
+  _tacticList(u) {
+    return availableTactics(this.state, this.battle, u).filter((t) => t.id !== 'hold').map((t) => {
+      const ut = t.unique ? t : null;
+      const how = t.gear ? t.id : ut && TEAM_KINDS.includes(ut.kind) ? 'self' : ut?.kind === 'ram' ? 'siege' : 'tactic';
+      return { ...t, how };
+    });
+  }
+
+  /** 전투 결과 한 줄 */
+  _howText() {
+    const b = this.battle;
+    const k = b.kind || 'siege';
+    const atkWon = b.result.winner === 'attacker';
+    if (k === 'siege') return { hq: '본진 함락', storm: '수비군 궤멸 · 성 안 진입', rout: '공격군 궤멸', timeout: '기한 내 함락 실패' }[b.result.how] || b.result.how;
+    if (b.result.how === 'timeout') return k === 'field' ? '기한 내 결착 — 수비군이 성으로 물러나고 포위가 이어진다' : '기한 내 돌파 실패 — 함대가 물러난다';
+    return k === 'naval' ? (atkWon ? '적 함대 격파 · 상륙' : '원정 함대 격파') : (atkWon ? '출격한 적군 격파' : '원정군 격파');
   }
 
   /** 조작 패널 (활성 부대 카드 · 행동 버튼 · 전법) */
@@ -651,15 +724,18 @@ export class BattleView {
     const state = this.state;
     if (b.phase !== 'active') {
       const won = b.result.winner === pSide;
-      const atkLoss = b.units.filter((x) => x.side === pSide).reduce((s, x) => s + x.kills, 0);
-      const myLoss = b.units.filter((x) => x.side === pSide).reduce((s, x) => s + (x.gone ? x.max : x.max - x.troops), 0);
-      const HOW = { hq: '본진 함락', rout: '적군 궤멸', timeout: '기한 내 함락 실패', surrender: '항복', stalemate: '교착' };
+      const mine = b.units.filter((x) => x.side === pSide);
+      const atkLoss = mine.reduce((s, x) => s + x.kills, 0);
+      // 물러나 살아남은 병력은 잃은 것이 아니므로 순수한 전투 피해만 센다
+      const myLoss = mine.reduce((s, x) => s + Math.max(0, x.max - x.troops), 0);
+      const goes = b.kind !== 'siege' && b.result.winner === 'attacker';
       return `<div class="battle-result ${won ? 'won' : 'lost'}">
         <div class="seal-badge">${won ? '大捷' : '敗戰'}</div>
         <h3 class="serif">${won ? '승리' : '패배'}</h3>
-        <p>${HOW[b.result.how] || esc(b.result.how)} · ${b.day}일째</p>
+        <p>${esc(this._howText())} · ${Math.min(b.day, b.maxDay)}일째</p>
+        ${goes ? '<p class="muted">살아남은 병력은 그대로 성을 에워싼다.</p>' : ''}
         <div class="br-stats"><span>격파 <b>${fmtNum(atkLoss)}</b></span><span>피해 <b>${fmtNum(myLoss)}</b></span></div>
-        <button type="button" class="btn-primary" data-battle-finish>전투 결과 확정</button>
+        <button type="button" class="btn-primary" data-battle-finish>${goes ? '곧바로 포위전으로' : '전투 결과 확정'}</button>
       </div>`;
     }
     if (!u) {
@@ -668,15 +744,40 @@ export class BattleView {
     const off = getOfficer(state, u.officerId);
     const f = FACTIONS[u.side === 'attacker' ? b.attacker : b.defender] || FACTIONS.neutral;
     const tInfo = TROOP_TYPES[u.type];
-    const tacs = availableTactics(state, b, u).filter((t) => t.usable && t.id !== 'hold' && (('self' in t && t.self) || this._planTargets('tactic', t.id).size));
+    const siege = b.kind === 'siege';
+    const all = u.confused > 0 ? [] : this._tacticList(u);
+    // 보조 전법은 쓸 수 있을 때만 보이고, 고유 전법과 병기는 항상 보이며 못 쓰면 이유를 단다
+    const special = all.filter((t) => t.unique || t.gear);
+    const generic = all.filter((t) => !t.unique && !t.gear && t.usable && this._planTargets(t.how, t.id).size);
+    const why = (t) => {
+      if (!t.usable) return t.reason || '지금은 쓸 수 없습니다';
+      if (t.how === 'self') return '';
+      if (this._planTargets(t.how, t.id).size) return '';
+      return { siege: '바로 옆에 부술 성문·성벽이 없습니다', climb: '서 있는 성벽 바로 옆으로 붙어야 합니다', poseok: '거리 1~3 안에 때릴 곳이 없습니다' }[t.how] || '사거리 안에 대상이 없습니다';
+    };
+    const chip = (t) => {
+      const blocked = why(t);
+      const uses = u.gearUses?.[t.id];
+      return `<button type="button" class="btn-sm bt-chip${t.unique ? ' unique' : ''}${t.gear ? ' gear' : ''}${this.mode === t.how && this.selectedTactic === t.id ? ' btn-primary' : ''}" data-tactic="${t.id}" ${blocked ? 'disabled' : ''} title="${esc(t.desc)}${blocked ? ` — ${esc(blocked)}` : ''}">${t.hanja ? `<span class="hanja serif">${esc(t.hanja)}</span>` : ''}${esc(t.name)}${t.unique ? `<small>${u.cd > 0 ? `${u.cd}일 뒤` : `재사용 ${t.cd}일`}</small>` : uses != null && uses < 90 ? `<small>×${uses}</small>` : ''}</button>`;
+    };
     const hint = {
       move: '청색 칸으로 이동하거나 점선 안의 적을 눌러 공격합니다. 다른 아군 부대를 눌러 바꿀 수 있습니다.',
       attack: '붉은 칸의 적을 누르면 그에 맞는 자리로 이동한 뒤 공격합니다.',
       siege: '붉은 칸의 성문·성벽을 눌러 공성합니다. 성문이 열려야 성 안으로 들어갈 수 있습니다.',
       duel: '붉은 칸의 적장에게 일기토를 신청합니다. 거절당할 수도 있습니다.',
-      tactic: '표시된 대상을 눌러 책략을 씁니다.',
+      tactic: '표시된 대상을 눌러 전법을 씁니다.',
+      climb: '성벽 너머 빈 칸을 누르면 운제를 걸고 그곳으로 넘어갑니다. 한 번만 쓸 수 있습니다.',
+      poseok: '거리 1~3 안의 칸을 누르면 포석으로 그곳과 주변을 때립니다. 성벽 뒤의 적도 맞습니다.',
     }[this.mode];
-    const pct = clamp(u.troops / Math.max(1, u.max), 0, 1);
+    const pct = clamp(u.troops / Math.max(1, u.max), 0, 100);
+    const buff = u.buff || {};
+    const buffTags = [
+      buff.atk ? `<span class="tag ${buff.atk > 0 ? 'good' : 'bad'}">공격 ${buff.atk > 0 ? '+' : ''}${Math.round(buff.atk * 100)}% · ${buff.days}일</span>` : '',
+      buff.def ? `<span class="tag ${buff.def > 0 ? 'good' : 'bad'}">받는 피해 ${buff.def > 0 ? '−' : '+'}${Math.round(Math.abs(1 / (1 + buff.def) - 1) * 100)}% · ${buff.days}일</span>` : '',
+      buff.move ? `<span class="tag ${buff.move > 0 ? 'good' : 'bad'}">이동 ${buff.move > 0 ? '+' : ''}${buff.move} · ${buff.days}일</span>` : '',
+    ].join('');
+    const gearTags = (u.gear || []).map((id) => `<span class="tag gold">${esc(GEAR[id].hanja)} ${esc(GEAR[id].name)}${u.gearUses?.[id] != null && u.gearUses[id] < 90 ? ` ×${u.gearUses[id]}` : ''}</span>`).join('');
+    const canRetreat = u.side === 'attacker' || !siege;
     return `
       <div class="bu-card" style="--fc:${f.color}">
         <div class="bu-card-art"><img src="${unitArt(u.type)}" alt="${esc(tInfo.name)}" loading="lazy"/></div>
@@ -691,8 +792,9 @@ export class BattleView {
               <div class="muted" style="font-size:11.5px;margin-top:1px">${esc(f.name)}군${off ? ` · 무력 ${stat(state, off, 'war')} · 지력 ${stat(state, off, 'int')}` : ''}</div>
             </div>
           </div>
+          ${buffTags || gearTags ? `<div class="bu-tags">${buffTags}${gearTags}</div>` : ''}
           <div class="bu-bars">
-            <div class="bu-bar"><span>병력</span><div class="stat-bar"><div class="stat-fill" style="width:${(pct * 100).toFixed(1)}%;background:${pct > 0.45 ? 'var(--good)' : 'var(--bad)'}"></div></div><b>${fmtNum(u.troops)}</b><span class="muted">/${fmtNum(u.max)}</span></div>
+            <div class="bu-bar"><span>병력</span><div class="stat-bar"><div class="stat-fill" style="width:${pct.toFixed(1)}%;background:${pct > 45 ? 'var(--good)' : 'var(--bad)'}"></div></div><b>${fmtNum(u.troops)}</b><span class="muted">/${fmtNum(u.max)}</span></div>
             <div class="bu-bar"><span>사기</span><div class="stat-bar"><div class="stat-fill high" style="width:${Math.round(u.morale)}%"></div></div><b>${Math.round(u.morale)}</b></div>
             <div class="bu-bar"><span>훈련</span><div class="stat-bar"><div class="stat-fill" style="width:${Math.round(u.training)}%"></div></div><b>${Math.round(u.training)}</b></div>
           </div>
@@ -702,17 +804,15 @@ export class BattleView {
       <div class="battle-actions">
         <button type="button" data-bmode="move" class="${this.mode === 'move' ? 'active' : ''}">이동</button>
         <button type="button" data-bmode="attack" class="${this.mode === 'attack' ? 'active' : ''}" ${this._planTargets('attack').size ? '' : 'disabled'}>공격</button>
-        <button type="button" data-bmode="siege" class="${this.mode === 'siege' ? 'active' : ''}" ${this._planTargets('siege').size ? '' : 'disabled'}>공성</button>
+        ${siege ? `<button type="button" data-bmode="siege" class="${this.mode === 'siege' ? 'active' : ''}" ${this._planTargets('siege').size ? '' : 'disabled'}>공성</button>` : ''}
         <button type="button" data-bmode="duel" class="${this.mode === 'duel' ? 'active' : ''}" ${this._planTargets('duel').size ? '' : 'disabled'}>일기토</button>
         <button type="button" data-bact="hold">대기</button>
-        <button type="button" data-bact="retreat" class="btn-dark" ${u.side === 'attacker' ? '' : 'disabled'}>퇴각</button>
+        <button type="button" data-bact="retreat" class="btn-dark" ${canRetreat ? '' : 'disabled'} title="${u.side === 'attacker' ? '물러난 부대는 출발 성으로 돌아갑니다' : siege ? '수비군은 물러날 곳이 없습니다' : '성·항구로 물러나 남은 병력을 지킵니다'}">${u.side === 'attacker' ? '퇴각' : b.kind === 'naval' ? '항구로' : '성으로'}</button>
       </div>
-      ${u.confused > 0 ? '' : (tacs.length ? `<div class="battle-tactics">
-        <div class="battle-sub">전법 <span class="muted">사용 후 이틀 대기</span></div>
-        <div class="battle-chips">
-          ${tacs.map((t) => `<button type="button" class="btn-sm ${this.mode === 'tactic' && this.selectedTactic === t.id ? 'btn-primary' : ''}" data-tactic="${t.id}" title="${esc(t.desc)}">${esc(t.name)}</button>`).join('')}
-        </div>
-      </div>` : '')}
+      ${all.length ? `<div class="battle-tactics">
+        <div class="battle-sub">전법 <span class="muted">고유 전법·병기는 제각각 재사용 대기 · 나머지는 이틀</span></div>
+        <div class="battle-chips">${special.map(chip).join('')}${generic.map(chip).join('')}</div>
+      </div>` : ''}
     `;
   }
 
@@ -750,14 +850,21 @@ export class BattleView {
     const defTroops = sideUnits(b, 'defender').reduce((s, x) => s + x.troops, 0);
     const share = atkTroops + defTroops > 0 ? atkTroops / (atkTroops + defTroops) : 0.5;
     const cityName = CITIES[b.to]?.def.name || b.to;
+    const kind = BATTLE_KINDS[b.kind || 'siege'];
+    const wall = b.kind === 'siege' ? WALL_TIERS[b.wallTier] : null;
+    const formTag = (side) => {
+      const f = FORMATIONS[b.form?.[side]];
+      return f ? `<span class="bt-tag" style="--fc:${(side === 'attacker' ? atkF : defF).color}"><span class="hanja serif">${esc(f.hanja)}</span>${esc(f.name)}</span>` : '';
+    };
     const prevActive = this._lastActiveUid;
     if (u) this._lastActiveUid = u.uid;
 
     this.root.innerHTML = `<div class="battle-screen">
       <div class="battle-top">
         <div class="bt-title">
-          <strong class="serif">${esc(cityName)} 공방전</strong>
+          <strong class="serif">${esc(cityName)} ${kind.name}</strong>
           <span class="bt-sub">${b.day} / ${b.maxDay}일 · ${WEATHER_LABEL[b.weather] || esc(b.weather)} · 군량 ${fmtNum(b.provisions)}</span>
+          <div class="bt-tags">${formTag('attacker')}<span class="muted">對</span>${formTag('defender')}${wall ? `<span class="bt-tag wall">성벽 ${esc(wall.name)} <span class="muted">${esc(wall.hanja)}</span></span>` : ''}</div>
         </div>
         <div class="bt-power">
           <span class="bt-side" style="--fc:${atkF.color}"><i></i>${esc(atkF.name)}군 <b>${fmtNum(atkTroops)}</b></span>
@@ -839,32 +946,68 @@ export class BattleView {
     if (u && u.uid !== prevActive) this._ensureVisible([{ x: u.x, y: u.y }]);
   }
 
-  /** 전투 시작 알림 (전황·목표·조작 요령) */
+  /** 전투 시작 알림 (전황·목표·진형·조작 요령). 수비군(사람)의 출격 결정과 원정군(사람)의 야전 회피 결정도 여기서 한다 */
   _introHtml(atkF, defF, atkTroops, defTroops, cityName, pSide) {
     const b = this.battle;
-    const side = (f, label, troops, type, mirror) => `<div class="bi-side" style="--fc:${f.color}">
-        <div class="bi-art${mirror ? ' mirror' : ''}"><img src="${unitArt(type)}" alt="" /></div>
+    const kind = BATTLE_KINDS[b.kind || 'siege'];
+    const isAtk = pSide === 'attacker';
+    const mine = isAtk ? atkF : defF;
+    const enemy = isAtk ? defF : atkF;
+    const eliteOf = (fid) => (Object.values(TROOP_TYPES).find((t) => t.elite === fid) || TROOP_TYPES.infantry).id;
+    const side = (f, label, troops, fid, mirror) => `<div class="bi-side" style="--fc:${f.color}">
+        <div class="bi-art${mirror ? ' mirror' : ''}"><img src="${b.kind === 'naval' ? SHIP_ART : unitArt(eliteOf(fid))}" alt="" /></div>
         <div class="bi-label">${label}</div>
         <strong class="serif">${esc(f.name)}군</strong>
         <span>병력 <b>${fmtNum(troops)}</b></span>
       </div>`;
-    const eliteOf = (fid) => (Object.values(TROOP_TYPES).find((t) => t.elite === fid) || TROOP_TYPES.infantry).id;
-    const mine = pSide === 'attacker' ? atkF : defF;
+    const wall = b.kind === 'siege' ? WALL_TIERS[b.wallTier] : null;
+    const mySide = isAtk ? 'attacker' : 'defender';
+    const enemyForm = FORMATIONS[b.form?.[isAtk ? 'defender' : 'attacker']];
+    // decide: 사람 수비군의 출격 결정(sortie) · 쳐나온 적과의 야전을 받을지(field)
+    const decide = b.sortie === 'ask' ? 'sortie' : b.sortie === 'yes' && isAtk && !this.fieldAccepted ? 'field' : null;
+    const formChips = FORMATION_IDS.map((id) => {
+      const f = FORMATIONS[id];
+      const edge = enemyForm && f.beats === enemyForm.id ? '상성 우위' : enemyForm?.beats === id ? '상성 불리' : '';
+      return `<button type="button" class="btn-sm bi-form-chip${b.form?.[mySide] === id ? ' btn-primary' : ''}" data-bform="${id}" title="${esc(f.desc)}${edge ? ` · ${edge}` : ''}"><span class="hanja serif">${esc(f.hanja)}</span>${esc(f.name)}${edge ? `<small>${edge}</small>` : ''}</button>`;
+    }).join('');
     return `<div class="battle-intro">
       <div class="bi-box">
-        <div class="bi-eyebrow">攻防戰</div>
-        <h2 class="bi-title serif">${esc(cityName)} 공방전</h2>
+        <div class="bi-eyebrow">${esc(kind.hanja)}</div>
+        <h2 class="bi-title serif">${esc(cityName)} ${kind.name}</h2>
         <div class="bi-vs">
-          ${side(atkF, '攻', atkTroops, eliteOf(b.attacker), true)}
+          ${side(atkF, '攻', atkTroops, b.attacker, true)}
           <div class="bi-seal serif">對</div>
-          ${side(defF, '守', defTroops, eliteOf(b.defender), false)}
+          ${side(defF, '守', defTroops, b.defender, false)}
         </div>
-        <p class="bi-role"><i style="background:${mine.color}"></i>${esc(mine.name)}군을 지휘합니다 · ${pSide === 'attacker' ? '성문을 부수고 本陣을 점령하면 승리합니다' : '본진을 지켜 내면 승리합니다'} (${this.battle.maxDay}일)</p>
-        <p class="bi-tip">부대를 누르고 <b>이동·공격·공성·일기토·전법</b>을 고른 뒤 칸을 누릅니다. 휠·핀치·두 번 탭으로 확대하고 끌어서 판을 돌립니다.</p>
-        <div class="bi-actions">
-          <button type="button" class="btn-primary" data-intro="start">전투 시작</button>
-          <button type="button" class="btn-dark" data-intro="auto">위임 (컴퓨터 지휘)</button>
-        </div>
+        <p class="bi-role"><i style="background:${mine.color}"></i>${esc(mine.name)}군을 지휘합니다${decide ? '' : ` · ${isAtk ? kind.atkGoal : kind.defGoal}`} (${b.maxDay}일)</p>
+        ${wall ? `<p class="bi-wall">성벽 <b>${esc(wall.name)}</b> <span class="hanja serif">${esc(wall.hanja)}</span> <span class="muted">${esc(wall.desc)} · 방어 ${Math.round(b.city.defense)}</span></p>` : ''}
+        ${b.messages.length ? `<p class="bi-notes">${b.messages.map((m) => esc(m)).join(' · ')}</p>` : ''}
+        ${decide === 'sortie' ? `<div class="bi-choice">
+            <p>적군이 ${esc(cityName)} 앞에 이르렀다. 성문을 열고 들판에서 맞설까, 성벽을 지킬까?</p>
+            <div class="bi-actions">
+              <button type="button" class="btn-primary" data-sortie="yes">출격한다<small>야전 · 이기면 포위를 막는다. 지면 성벽 없이 싸운 병력이 그대로 남는다</small></button>
+              <button type="button" class="btn-dark" data-sortie="no">성을 지킨다<small>공방전 · ${esc(wall?.name || '성벽')}의 도움을 받는다</small></button>
+            </div>
+            <div class="bi-actions"><button type="button" class="btn-sm btn-dark" data-intro="auto">위임 (컴퓨터 지휘 · 성을 지킨다)</button></div>
+          </div>` : ''}
+        ${decide === 'field' ? `<div class="bi-choice">
+            <p><b>적군이 성문을 열고 쳐나왔다!</b> 들판에서 맞설까, 싸우지 않고 곧바로 포위할까?</p>
+            <div class="bi-actions">
+              <button type="button" class="btn-primary" data-decline="fight">맞서 싸운다<small>야전 · 이기면 승기를 안고 포위한다. 지면 원정이 무너진다</small></button>
+              <button type="button" class="btn-dark" data-decline="siege">포위한다<small>공방전 · 적 사기 +10, 아군 사기 −10</small></button>
+            </div>
+          </div>` : ''}
+        ${decide ? '' : `<div class="bi-form">
+            <div class="bi-form-row"><span class="bi-form-label" style="--fc:${mine.color}">${esc(mine.name)} 진형</span><div class="battle-chips">${formChips}</div></div>
+            <div class="bi-form-row"><span class="bi-form-label" style="--fc:${enemy.color}">${esc(enemy.name)} 진형</span><span class="bi-enemy-form"><span class="hanja serif">${esc(enemyForm?.hanja || '')}</span> ${esc(enemyForm?.name || '')} <span class="muted">${esc(enemyForm?.desc || '')}</span></span></div>
+            <p class="bi-tip">진형은 학익진이 봉시진을, 봉시진이 장사진을, 장사진이 학익진을 이긴다(상성을 이기면 유리). 시작하면 바꾸지 못한다.</p>
+          </div>
+          <p class="bi-tip">부대를 누르고 <b>이동·공격·${b.kind === 'siege' ? '공성·' : ''}일기토·전법</b>을 고른 뒤 칸을 누릅니다. 휠·핀치·두 번 탭으로 확대하고 끌어서 판을 돌립니다.</p>
+          <div class="bi-actions">
+            <button type="button" class="btn-primary" data-intro="start">전투 시작</button>
+            <button type="button" class="btn-dark" data-intro="auto">위임 (컴퓨터 지휘)</button>
+            ${isAtk ? `<button type="button" class="btn-sm ${this.abortArmed ? 'btn-abort' : 'btn-dark'}" data-abort>${this.abortArmed ? '한 번 더 누르면 회군 · 병력은 돌아가고 군량은 잃는다' : '회군'}</button>` : ''}
+          </div>`}
       </div>
     </div>`;
   }
@@ -1072,6 +1215,31 @@ export class BattleView {
       ], { duration: 640, easing: 'ease-out', fill: 'forwards' });
     };
 
+    /** 포석의 돌: 부대에서 목표까지 포물선으로 날아간다 */
+    const lob = (uid, to) => {
+      const p = live(uid);
+      if (!p) return;
+      const a = centre(p);
+      const c = centre(to);
+      const el = mk('circle', { cx: 0, cy: 0, r: 4.4 * k, fill: '#8e8474', stroke: '#2a241c', 'stroke-width': 1 * k });
+      el.animate([
+        { transform: `translate(${a.x}px,${a.y - 14 * k}px)`, opacity: 0 },
+        { transform: `translate(${(a.x + c.x) / 2}px,${Math.min(a.y, c.y) - 44 * k}px)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${c.x}px,${c.y - 4 * k}px)`, opacity: 1 },
+      ], { duration: 300, easing: 'linear', fill: 'forwards' });
+      later(() => el.remove(), 420);
+    };
+    /** 불기둥·돌가루가 위로 솟는다 */
+    const burst = (x, y, color, n) => {
+      for (let i = 0; i < n; i++) {
+        const el = mk('circle', { cx: x + (Math.random() - 0.5) * 22 * k, cy: y + (Math.random() - 0.5) * 8 * k, r: (3 + Math.random() * 5) * k, fill: color, opacity: 0.85 });
+        el.animate([
+          { opacity: 0.85, transform: 'translate(0px,0px) scale(1)' },
+          { opacity: 0, transform: `translate(${(Math.random() - 0.5) * 14 * k}px,${-(20 + Math.random() * 22) * k}px) scale(0.4)` },
+        ], { duration: 650 + Math.random() * 350, easing: 'ease-out', fill: 'forwards' });
+      }
+    };
+
     const focus = [];
     for (const ev of events) {
       const actor = ev.uid ? live(ev.uid) : null;
@@ -1085,12 +1253,14 @@ export class BattleView {
         const q = live(ev.target);
         if (!p || !q) continue;
         const ranged = dist(p.x, p.y, q.x, q.y) > 1;
-        const tactic = ev.tactic ? { charge: '突', volley: '矢', surprise: '奇', awe: '威' }[ev.tactic] : null;
+        // 전법 글자. 고유 전법은 한자를 크고 붉은 금색으로
+        const unique = !!ev.label;
+        const tactic = ev.label || (ev.tactic ? { charge: '突', volley: '矢', surprise: '奇', awe: '威' }[ev.tactic] : null);
         if (ranged) arrows(ev.uid, ev.target);
-        else lunge(ev.uid, ev.target, ev.tactic === 'charge' ? 0.42 : 0.3);
-        later(() => flash(ev.target, ev.tactic === 'charge'), ranged ? 260 : 140);
+        else lunge(ev.uid, ev.target, ev.tactic === 'charge' ? 0.42 : unique ? 0.5 : 0.3);
+        later(() => flash(ev.target, ev.tactic === 'charge' || unique), ranged ? 260 : 140);
         later(() => floatText(centre(q).x, centre(q).y - 6 * k, `-${fmtNum(ev.dmg)}`, '#ff6b5e', ev.tactic ? 14 : 12), ranged ? 300 : 170);
-        if (tactic) floatText(centre(p).x, centre(p).y - 34 * k, tactic, '#f3dba0', 15, 40);
+        if (tactic) floatText(centre(p).x, centre(p).y - 34 * k, tactic, unique ? '#ffd27a' : '#f3dba0', unique ? 19 : 15, 40);
       } else if (ev.type === 'counter') {
         const q = live(ev.target);
         if (!q) continue;
@@ -1101,6 +1271,7 @@ export class BattleView {
         hitStructure(ev.x, ev.y, ev.broken);
         floatText(ev.x * CELL + CELL / 2, ev.y * CELL + CELL / 2, ev.broken ? '붕괴!' : `-${fmtNum(ev.dmg)}`, '#ffd27a', ev.broken ? 14 : 12, 120);
         if (ev.broken) floatText(ev.x * CELL + CELL / 2, ev.y * CELL + CELL / 2 - 18 * k, '길이 열렸다', '#f3dba0', 11, 420);
+        if (ev.label) floatText(ev.x * CELL + CELL / 2, ev.y * CELL + CELL / 2 - 30 * k, ev.label, '#ffd27a', 19, 60);
       } else if (ev.type === 'destroy' || ev.type === 'rout' || ev.type === 'retreat') {
         ghost(ev.uid, ev.type === 'destroy' ? '궤멸' : ev.type === 'rout' ? '흩어짐' : '퇴각');
       } else if (ev.type === 'heal') {
@@ -1108,6 +1279,8 @@ export class BattleView {
         if (!q) continue;
         ring(ev.target, '#6ad48b');
         floatText(centre(q).x, centre(q).y - 8 * k, `+${fmtNum(ev.heal)}`, '#6ad48b', 13, 80);
+        // 아군 전체 회복(고유 전법): 나머지 대상에도 고리가 차례로 퍼진다
+        (ev.targets || []).forEach((t, i) => { if (t !== ev.target) later(() => ring(t, '#6ad48b'), 120 + i * 70); });
       } else if (ev.type === 'confuse') {
         const q = live(ev.target);
         if (!q) continue;
@@ -1124,6 +1297,34 @@ export class BattleView {
       } else if (ev.type === 'message') {
         const p = live(ev.uid);
         if (p) floatText(centre(p).x, centre(p).y - 10 * k, ev.text.length > 12 ? `${ev.text.slice(0, 12)}…` : ev.text, '#d3cab6', 11, 60);
+      } else if (ev.type === 'fire') {
+        // 불화살과 포석: 목표에 불기둥·돌가루 (포석은 돌이 포물선으로 날아간다)
+        const q = live(ev.target);
+        if (!q) continue;
+        const c = centre(q);
+        const at = ev.stone ? 280 : 120;
+        if (ev.stone) lob(ev.uid, q);
+        later(() => { burst(c.x, c.y, ev.stone ? '#cdbfa3' : '#ff8a3c', ev.stone ? 8 : 12); flash(ev.target, !ev.stone); }, at);
+        later(() => floatText(c.x, c.y - 6 * k, `-${fmtNum(ev.dmg)}`, ev.stone ? '#ffd27a' : '#ff9a5c', 13), at + 40);
+      } else if (ev.type === 'climb') {
+        svg.querySelector(`[data-unit="${ev.uid}"]`)?.animate(ev.path.map((p) => ({ transform: `translate(${p.x * CELL}px,${p.y * CELL}px)` })), { duration: 520, easing: 'ease-in-out' });
+        const p = live(ev.uid);
+        if (p) floatText(centre(p).x, centre(p).y - 40 * k, '梯 운제', '#f3dba0', 14, 200);
+      } else if (ev.type === 'buff') {
+        // 고유 전법: 법인 글자가 뜨고 대상마다 고리가 퍼진다 (강화는 금색, 약화는 보라)
+        const p = live(ev.uid);
+        if (p) floatText(centre(p).x, centre(p).y - 36 * k, ev.label, ev.good ? '#ffd27a' : '#c9a7ff', 19, 60);
+        (ev.targets || []).forEach((t, i) => later(() => ring(t, ev.good ? '#f3dba0' : '#c9a7ff'), 140 + i * 70));
+      } else if (ev.type === 'buffEnd') {
+        ring(ev.uid, '#b9af9a');
+      } else if (ev.type === 'relief') {
+        const p = live(ev.uid);
+        if (!p) continue;
+        ring(ev.uid, '#6ad48b');
+        floatText(centre(p).x, centre(p).y - 14 * k, '지원군 도착', '#6ad48b', 14, 100);
+      } else if (ev.type === 'repair') {
+        svg.querySelector(`[data-tile="${keyOf(ev.x, ev.y)}"]`)?.animate([{ opacity: 1 }, { opacity: 0.35 }, { opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }], { duration: 700 });
+        floatText(ev.x * CELL + CELL / 2, ev.y * CELL + CELL / 2, '수리', '#6ad48b', 12, 120);
       } else if (ev.type === 'day') {
         this.dayBanner = `${ev.day}일차 · ${WEATHER_LABEL[ev.weather] || ev.weather}`;
       }
@@ -1246,6 +1447,44 @@ export class BattleView {
     }, { passive: false });
     svg.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // 시작 창의 결정들: 진형·출격·야전 회피·회군
+    const side = playerSide(this.state, this.battle);
+    this.root.querySelectorAll('[data-bform]').forEach((el) => el.addEventListener('click', () => {
+      const r = setFormation(this.state, this.battle, side, el.getAttribute('data-bform'));
+      if (!r.ok) this.hooks.onToast(r.reason || '고를 수 없는 진형입니다.', 'bad');
+      this.render();
+    }));
+    this.root.querySelectorAll('[data-sortie]').forEach((el) => el.addEventListener('click', () => {
+      const r = chooseSortie(this.state, this.battle, el.getAttribute('data-sortie') === 'yes');
+      if (!r.ok) this.hooks.onToast(r.reason || '지금은 고를 수 없습니다.', 'bad');
+      this.render();
+    }));
+    this.root.querySelectorAll('[data-decline]').forEach((el) => el.addEventListener('click', () => {
+      if (el.getAttribute('data-decline') === 'siege') {
+        const r = declineField(this.state, this.battle);
+        if (!r.ok) this.hooks.onToast(r.reason || '지금은 바꿀 수 없습니다.', 'bad');
+      }
+      this.fieldAccepted = true;
+      this.render();
+    }));
+    this.root.querySelector('[data-abort]')?.addEventListener('click', () => {
+      // 잘못 눌러 회군하는 일이 없도록 두 번 눌러야 한다
+      if (!this.abortArmed) {
+        this.abortArmed = true;
+        this.render();
+        return;
+      }
+      const r = abortAttack(this.state, this.battle);
+      if (!r.ok) {
+        this.abortArmed = false;
+        this.hooks.onToast(r.reason || '물러날 수 없습니다.', 'bad');
+        this.render();
+        return;
+      }
+      this.destroy();
+      this.hooks.onFinished(this.battle);
+    });
+
     if (this.duel || this.duelRequest || this.intro) return;
     const u = this.cur();
     if (!u || this.autoPlay) return;
@@ -1260,10 +1499,17 @@ export class BattleView {
     this.root.querySelectorAll('[data-tactic]').forEach((el) => {
       el.addEventListener('click', () => {
         const tid = el.getAttribute('data-tactic');
-        const tac = TACTICS[tid];
-        if (tac.self) this._doPlayerAction({ kind: 'tactic', tactic: tid });
+        const cur = this.cur();
+        const info = cur ? this._tacticList(cur).find((t) => t.id === tid) : null;
+        if (!info) return;
+        if (!info.usable) {
+          this.hooks.onToast(`${info.name}: ${info.reason || '지금은 쓸 수 없습니다.'}`, 'bad');
+          return;
+        }
+        // 아군·적 전체를 향한 고유 전법은 제자리에서 바로 쓴다. 나머지는 대상을 고르는 방식(tactic·siege·climb·poseok)으로 넘어간다
+        if (info.how === 'self') this._doPlayerAction({ kind: 'tactic', tactic: tid });
         else {
-          this.mode = 'tactic';
+          this.mode = info.how;
           this.selectedTactic = tid;
           this.render();
         }
@@ -1321,8 +1567,9 @@ export class BattleView {
     if (plan.has(key)) {
       const i = plan.get(key);
       const to = { x: i % BATTLE_WIDTH, y: Math.floor(i / BATTLE_WIDTH) };
-      if (this.mode === 'siege') this._doPlayerAction({ kind: 'siege', to, targetTile: { x, y } });
+      if (this.mode === 'siege') this._doPlayerAction({ kind: 'siege', to, targetTile: { x, y }, tactic: this.selectedTactic || undefined });
       else if (this.mode === 'tactic') this._doPlayerAction({ kind: 'tactic', to, tactic: this.selectedTactic, target: here ? here.uid : null });
+      else if (this.mode === 'climb' || this.mode === 'poseok') this._doPlayerAction({ kind: 'tactic', tactic: this.selectedTactic, targetTile: { x, y } });
       else if (this.mode === 'attack' || this.mode === 'duel') this._doPlayerAction({ kind: this.mode, to, target: here.uid });
       else this._doPlayerAction({ kind: 'attack', to, target: here.uid });
       return;
