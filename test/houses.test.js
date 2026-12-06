@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, validateState, getCity, getOfficer, officersOfFaction, canAppoint } from '../src/engine/state.js';
-import { runCommand } from '../src/engine/commands.js';
+import { runCommand, LOYALTY_PER_RANK } from '../src/engine/commands.js';
 import { canChoosePolicies, choosePolicies, activePolicies, planPolicy, policyFlag } from '../src/engine/policy.js';
 import { HOUSES } from '../src/data/houses.js';
 import { POLICY_MAP } from '../src/data/policies.js';
 import { rankList, rankMinBone, boneById } from '../src/data/ranks.js';
 import {
-  houseOf, houseList, favorOf, bumpHouse, onAppointed, onGovernor, houseWork, houseRestless, houseMonthly, favorLabel, FAVOR_LOW, FAVOR_HIGH,
+  houseOf, houseList, favorOf, bumpHouse, onAppointed, onGovernor, appointmentShift, governorShift, houseWork, houseRestless, houseMonthly, favorLabel, FAVOR_LOW, FAVOR_HIGH,
 } from '../src/engine/houses.js';
 import { exportJson, importJson, hydrate } from '../src/engine/save.js';
 
@@ -152,25 +152,39 @@ test('신뢰가 35 아래로 떨어진 가문의 장수는 일이 더디고(−1
 });
 
 // ───────────────────────── 임명·태수 ─────────────────────────
-test('관등을 내리면 그 가문의 신뢰가 오르고, 높은 자리(네 번째 위)는 다른 가문의 시기를 산다', () => {
+test('관등을 올리면 한 단계에 그 가문의 신뢰가 3 오르고, 네 번째 위 자리에 오르면 그 밖의 가문이 시기한다. 내리면 그만큼 돌아간다', () => {
   const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 3 });
   const favor = (id) => houseList(s, 'baekje').find((h) => h.id === id).favor;
   const gyebaek = byName(s, '계백');
-  assert.equal(onAppointed(s, gyebaek, 1), '가문 신뢰 — 대성팔씨 +5 · 그 밖의 가문 −2');
-  assert.deepEqual([favor('daesung'), favor('buyeo'), favor('heukchi'), favor('_rest')], [55, 48, 48, 48]);
-  assert.equal(onAppointed(s, gyebaek, 9), '가문 신뢰 — 대성팔씨 +5', '낮은 자리는 그 가문만 오른다');
-  assert.deepEqual([favor('daesung'), favor('buyeo'), favor('heukchi'), favor('_rest')], [60, 48, 48, 48]);
-  // 임명 명령을 내리면 결과 말에 가문의 신뢰가 붙는다
+  // 대성팔씨 계백이 여섯 번째 자리에서 두 번째 자리로: 네 단계 오르고 네 번째 위 자리에 들었다
+  assert.deepEqual(appointmentShift(1, 5), { steps: 4, own: 12, others: -2 });
+  assert.equal(onAppointed(s, gyebaek, 1, 5), '가문 신뢰 — 대성팔씨 +12 · 그 밖의 가문 −2');
+  assert.deepEqual([favor('daesung'), favor('buyeo'), favor('heukchi'), favor('_rest')], [62, 48, 48, 48]);
+  // 네 번째 위 자리 밖에서 한 단계 올라도 그 가문만 오른다
+  assert.equal(onAppointed(s, gyebaek, 4, 5), '가문 신뢰 — 대성팔씨 +3');
+  assert.deepEqual([favor('daesung'), favor('buyeo'), favor('heukchi'), favor('_rest')], [65, 48, 48, 48]);
+  // 되돌리면 빈틈없이 제자리
+  assert.equal(onAppointed(s, gyebaek, 5, 4), '가문 신뢰 — 대성팔씨 −3');
+  assert.equal(onAppointed(s, gyebaek, 5, 1), '가문 신뢰 — 대성팔씨 −12 · 그 밖의 가문 +2');
+  assert.deepEqual([favor('daesung'), favor('buyeo'), favor('heukchi'), favor('_rest')], [50, 50, 50, 50]);
+  // 같은 자리는 아무 일도 일어나지 않는다
+  assert.equal(onAppointed(s, gyebaek, 5, 5), '');
+  assert.equal(appointmentShift(5, 5), null);
+  // 임명 명령을 내리면 결과 말에 오른 충성과 가문의 신뢰가 붙는다
   const dochim = byName(s, '도침');
-  const rank = [1, 2, 3, 4, 5, 6, 7, 8].find((r) => canAppoint(s, dochim, r).ok);
-  assert.ok(rank, '도침이 오를 수 있는 자리');
+  const rank = [1, 2, 3, 4, 5, 6, 7, 8].find((r) => canAppoint(s, dochim, r).ok && r < dochim.rank);
+  assert.ok(rank > 0, '도침이 오를 수 있는 자리');
+  const steps = dochim.rank - rank;
+  const loy = dochim.loyalty;
   const r = runCommand(s, 'appoint', { cityId: dochim.city, targetOfficerId: dochim.id, amount: rank });
   assert.ok(r.ok, r.reason);
-  assert.match(r.msgs[0], /가문 신뢰 — 관료·승려·장수 \+5/);
+  assert.match(r.msgs[0], new RegExp(`충성도가 ${LOYALTY_PER_RANK * steps} 올랐다`));
+  assert.match(r.msgs[0], /가문 신뢰 — 관료·승려·장수 \+\d+/);
+  assert.equal(dochim.loyalty, Math.min(100, loy + LOYALTY_PER_RANK * steps));
   assert.deepEqual(validateState(s), []);
 });
 
-test('태수를 정하면 그 가문의 신뢰가 오르고, 자리를 빼앗긴 가문의 신뢰가 떨어진다', () => {
+test('태수를 다른 가문에게 맡기면 새 태수의 가문은 신뢰가 오르고 자리를 내준 가문은 내려간다. 빈 자리에 앉히거나 같은 가문끼리 바꾸는 일은 아무도 신경 쓰지 않는다', () => {
   const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 3 });
   const favor = (id) => houseList(s, 'baekje').find((h) => h.id === id).favor;
   const gyebaek = byName(s, '계백');
@@ -180,17 +194,76 @@ test('태수를 정하면 그 가문의 신뢰가 오르고, 자리를 빼앗긴
   dochim.city = city.id;
   beopran.city = city.id;
   city.governor = null;
+  // 빈 자리에 앉히는 것은 특별한 일이 아니다
   const r1 = runCommand(s, 'govern', { cityId: city.id, targetOfficerId: gyebaek.id });
   assert.ok(r1.ok, r1.reason);
-  assert.match(r1.msgs[0], /\(가문 신뢰 — 대성팔씨 \+3\)$/);
-  assert.equal(favor('daesung'), 53);
+  assert.equal(r1.msgs[0], '계백을(를) 사비의 태수로 임명했습니다.');
+  assert.equal(favor('daesung'), 50);
+  // 이미 태수인 사람은 다시 임명할 수 없다
+  const again = runCommand(s, 'govern', { cityId: city.id, targetOfficerId: gyebaek.id });
+  assert.equal(again.ok, false);
+  assert.match(again.reason, /이미 이 성의 태수입니다/);
+  // 다른 가문이 대신하면 새 태수의 가문은 오르고 자리를 내준 가문은 내려간다
   const r2 = runCommand(s, 'govern', { cityId: city.id, targetOfficerId: dochim.id });
-  assert.match(r2.msgs[0], /\(가문 신뢰 — 관료·승려·장수 \+3 · 대성팔씨 −2\)$/);
-  assert.deepEqual([favor('daesung'), favor('_rest')], [51, 53]);
-  // 같은 가문끼리 바꾸면 시기하지 않는다
+  assert.ok(r2.ok, r2.reason);
+  assert.equal(r2.msgs[0], '도침을(를) 사비의 태수로 임명했습니다. (가문 신뢰 — 관료·승려·장수 +2 · 대성팔씨 −2)');
+  assert.deepEqual([favor('daesung'), favor('_rest')], [48, 52]);
+  // 같은 가문끼리 바꾸면 아무도 신경 쓰지 않는다
   const r3 = runCommand(s, 'govern', { cityId: city.id, targetOfficerId: beopran.id });
-  assert.match(r3.msgs[0], /\(가문 신뢰 — 관료·승려·장수 \+3\)$/);
-  assert.deepEqual([favor('daesung'), favor('_rest')], [51, 56]);
+  assert.ok(r3.ok, r3.reason);
+  assert.equal(r3.msgs[0], '법란을(를) 사비의 태수로 임명했습니다.');
+  assert.deepEqual([favor('daesung'), favor('_rest')], [48, 52]);
+  // 도로 바꾸면 제자리
+  runCommand(s, 'govern', { cityId: city.id, targetOfficerId: gyebaek.id });
+  assert.deepEqual([favor('daesung'), favor('_rest')], [50, 50]);
+});
+
+test('되돌려 임명을 되풀이해도 충성과 가문의 신뢰는 쌓이지 않는다', () => {
+  const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 3 });
+  const favor = (id) => houseList(s, 'baekje').find((h) => h.id === id).favor;
+  const gyebaek = byName(s, '계백');
+  const dochim = byName(s, '도침');
+  const city = getCity(s, gyebaek.city);
+  dochim.city = city.id;
+  city.governor = null;
+  // 태수를 열 번 번갈아 임명해도 자리를 빼앗긴 만큼만 움직인다
+  for (let i = 0; i < 10; i++) assert.ok(runCommand(s, 'govern', { cityId: city.id, targetOfficerId: i % 2 ? dochim.id : gyebaek.id }).ok);
+  assert.deepEqual([favor('daesung'), favor('_rest')], [48, 52]);
+  runCommand(s, 'govern', { cityId: city.id, targetOfficerId: gyebaek.id });
+  assert.deepEqual([favor('daesung'), favor('_rest')], [50, 50]);
+
+  // 올렸다 내렸다를 여덟 번 (계백은 이미 가장 높은 자리라, 위에 빈 자리가 있는 장수로 한다)
+  const ruler = s.factions.baekje.ruler;
+  const pick = officersOfFaction(s, 'baekje')
+    .filter((o) => o.id !== ruler)
+    .map((o) => ({ o, up: rankList('baekje').findIndex((_, i) => i > 0 && i < o.rank && canAppoint(s, o, i).ok) }))
+    .find((x) => x.up > 0);
+  assert.ok(pick, '올라갈 자리가 있는 장수');
+  const climber = pick.o;
+  const rank = climber.rank;
+  const up = pick.up;
+  const top = Math.max(up, rank - 4);
+  climber.loyalty = 50;
+  const loy = climber.loyalty;
+  const houses0 = houseList(s, 'baekje').map((h) => h.favor);
+  const appoint = (amount) => runCommand(s, 'appoint', { cityId: climber.city, targetOfficerId: climber.id, amount });
+  assert.ok(houseList(s, 'baekje').some((h) => h.members.includes(climber)), '가문에 든 장수');
+  for (let i = 0; i < 8; i++) {
+    assert.ok(appoint(top).ok);
+    assert.ok(climber.loyalty > loy, '올리면 충성이 오른다');
+    assert.ok(appoint(rank).ok);
+  }
+  assert.equal(climber.rank, rank);
+  assert.equal(climber.loyalty, loy, '충성은 제자리');
+  assert.deepEqual(houseList(s, 'baekje').map((h) => h.favor), houses0, '가문의 신뢰도 제자리');
+  // 한 단계씩 올리고 한 번에 내려도 제자리
+  for (let i = rank - 1; i >= top; i--) assert.ok(appoint(i).ok);
+  assert.equal(climber.loyalty, loy + LOYALTY_PER_RANK * (rank - top));
+  assert.ok(appoint(rank).ok);
+  assert.equal(climber.loyalty, loy);
+  assert.deepEqual(houseList(s, 'baekje').map((h) => h.favor), houses0);
+  assert.equal(governorShift(s, gyebaek, gyebaek.id), null, '같은 사람을 다시 임명하는 일');
+  assert.deepEqual(validateState(s), []);
 });
 
 // ───────────────────────── 골품제 ─────────────────────────

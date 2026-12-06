@@ -656,12 +656,14 @@ const recruit = deferred({
   },
 });
 const govern = {
-  id: 'govern', cat: 'personnel', name: '태수 임명', officers: [0, 0], free: true, target: 'ownOfficer', desc: '도시의 태수를 정한다. 정치가 높을수록 수입이, 통솔이 높을수록 방어가 오른다.',
+  id: 'govern', cat: 'personnel', name: '태수 임명', officers: [0, 0], free: true, target: 'ownOfficer', desc: '도시의 태수를 정한다. 정치가 높을수록 수입이, 통솔이 높을수록 방어가 오른다. 앉아 있던 태수를 다른 가문이 대신하면 가문의 신뢰가 움직인다.',
   can(state, ctx) {
     const t = ctx.targetOfficerId ? getOfficer(state, ctx.targetOfficerId) : null;
     if (!t) return fail('태수로 임명할 장수를 선택해 주십시오.');
     const c = getCity(state, ctx.cityId);
     if (t.status !== 'active' || t.city !== ctx.cityId || t.faction !== c.owner) return fail('이 도시에 있는 아군 장수만 임명할 수 있습니다.');
+    // 이미 태수인 사람을 다시 임명하는 일은 아무것도 바꾸지 않는다 (가문의 신뢰를 거저 쌓는 길도 막는다)
+    if (c.governor === t.id) return fail('이미 이 성의 태수입니다.');
     return null;
   },
   run(state, ctx) {
@@ -1017,9 +1019,15 @@ const diplomacy = deferred({
   },
 });
 
+/**
+ * 관등 한 단계에 오르내리는 충성. 자리가 오른 만큼 오르고 내려간 만큼 내려간다.
+ * 임명은 공짜에 횟수 제한이 없는 명령이라, 임명할 때마다 더하면 올렸다 내리는 것만으로 충성을 쌓을 수 있다
+ */
+export const LOYALTY_PER_RANK = 10;
+
 const appoint = {
   id: 'appoint', cat: 'personnel', name: '임명', officers: [0, 0], free: true, global: true, target: 'ownOfficerAny',
-  desc: '장수에게 관등을 내린다. 높은 관등은 지휘 병력을 늘리고 충성을 올린다. 정원이 찬 자리와 골품에 맞지 않는 자리는 줄 수 없다.',
+  desc: '장수에게 관등을 준다. 한 단계 오르면 지휘 병력이 늘고 충성이 10 오르며, 내리면 그만큼 내려간다. 정원이 찬 자리와 골품에 맞지 않는 자리는 줄 수 없다.',
   can(state, ctx) {
     const t = ctx.targetOfficerId ? getOfficer(state, ctx.targetOfficerId) : null;
     if (!t || t.status !== 'active' || !t.faction) return fail('장수를 선택해 주십시오.');
@@ -1035,21 +1043,21 @@ const appoint = {
     const r = Number(ctx.amount);
     const before = rankOf(state, t);
     const list = rankList(t.faction);
-    const diff = t.rank - r;
+    // 관등이 없던 이는 가장 낮은 자리에서 시작한 것으로 친다 (같은 자리는 can이 이미 막았다)
+    const from = Number.isInteger(t.rank) ? t.rank : list.length - 1;
     t.rank = r;
     // 국책 「골품 완화」로 열린 자리에 오른 낮은 골품의 장수는 파격 등용이다. 국책이 끝나도 자리를 지킨다
     const boneNeed = rankMinBone(t.faction, list[r], state.turn.year);
     if (boneNeed > 0 && boneById(t.bone).id > boneNeed) t.boneWaived = true;
-    const gain = diff > 0 ? Math.round(5 + diff * 3 + ((list.length - r) / list.length) * 6) : diff < 0 ? -Math.round(4 + -diff * 2) : 0;
+    // 충성은 자리가 오르내린 만큼만 움직인다. 올렸다 내리는 것을 되풀이해도 제자리다
+    const gain = LOYALTY_PER_RANK * (from - r);
     t.loyalty = clamp(t.loyalty + gain, 0, 100);
     const after = list[r];
-    // 가문의 신뢰: 높은 자리는 그 가문을 우대하고 다른 가문의 시기를 산다 (engine/houses.js)
-    const houseNote = onAppointed(state, t, r);
-    return ok([(diff > 0
+    // 가문의 신뢰도 같은 길로 움직인다 (engine/houses.js)
+    const houseNote = onAppointed(state, t, r, from);
+    return ok([(gain > 0
       ? `${t.name}을(를) ${after.name}(${after.hanja})에 임명했다. 충성도가 ${gain} 올랐다. 지휘 한도 ${ko(commandCap(state, t))}명.`
-      : diff < 0
-        ? `${t.name}을(를) ${before.name}에서 ${after.name}(${after.hanja})으로 옮겼다. 충성도가 ${-gain} 내려갔다.`
-        : `${t.name}의 관등은 그대로다.`) + (houseNote ? ` (${houseNote})` : '')], diff >= 0 ? 'good' : 'bad', { gain });
+      : `${t.name}을(를) ${before?.name || '무관'}에서 ${after.name}(${after.hanja})으로 옮겼다. 충성도가 ${-gain} 내려갔다.`) + (houseNote ? ` (${houseNote})` : '')], gain > 0 ? 'good' : 'bad', { gain });
   },
 };
 

@@ -1,6 +1,6 @@
 // 모든 19개 명령(내정·군사·인사·계략·외교·기타)을 한 흐름으로 내리는 모달.
 // 한 달 짜리 명령(농업·훈련·징병·계략·외교…)은 여기서 접수만 하고 턴 종료에 실행된다 (engine/orders.js).
-import { COMMANDS, maxRecruit, reservedLevy, marketRate, councilAdvice, beingRecruited, levyCostOf, GEAR_STOCK_MAX } from '../engine/commands.js';
+import { COMMANDS, maxRecruit, reservedLevy, marketRate, councilAdvice, beingRecruited, levyCostOf, GEAR_STOCK_MAX, LOYALTY_PER_RANK } from '../engine/commands.js';
 import { giveOrder } from '../engine/orders.js';
 import {
   getCity, getOfficer, stat, idleOfficers, servingOfficers, roninInCity,
@@ -24,7 +24,13 @@ import { cityIntel, intelOfficers, spyChance, SPY_COST, INTEL_MONTHS } from '../
 import { winterPenalty, isMonsoon } from '../engine/season.js';
 import { supplyOf, supplyMorale } from '../engine/supply.js';
 import { tieWorkLabel } from '../engine/ties.js';
-import { houseOf, favorOf, favorLabel } from '../engine/houses.js';
+import { houseOf, favorOf, favorLabel, appointmentShift, governorShift, signedFavor, APPOINT_FAVOR, GOVERNOR_FAVOR } from '../engine/houses.js';
+
+/** 임명 창이 처음에 골라 둘 자리: 그 장수가 올라갈 수 있는 가장 높은 자리. 없으면 0 */
+function bestPromotion(state, o) {
+  const idx = o.faction ? rankList(o.faction).findIndex((_, i) => i > 0 && Number.isInteger(o.rank) && i < o.rank && canAppoint(state, o, i).ok) : -1;
+  return idx > 0 ? idx : 0;
+}
 
 /** 명령 창에 쓰는 대상 성 이름표. 아는 만큼만 적는다: 모르는 성은 "병력 미상", 밀정 보고는 그때의 숫자와 몇 개월 전 것인지 */
 function targetLabel(state, id, prefix = '') {
@@ -102,7 +108,7 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
   const draft = {
     officerIds: (cmd.officers[0] > 0 && idle.length) ? [idle[0].id] : [],
     targetCityId: cmdId === 'move' ? (fNeighbors[0] || '') : (cmdId === 'attack' || cmdId === 'scheme') ? (eNeighbors[0] || '') : cmdId === 'spy' ? (opts.targetCityId || eNeighbors[0] || '') : '',
-    targetOfficerId: cmdId === 'recruit' ? (ronin.find((o) => !beingRecruited(state, o.id))?.id || '') : (cmdId === 'reward' || cmdId === 'govern' || cmdId === 'appoint' || cmdId === 'give') ? (staff[0]?.id || '') : '',
+    targetOfficerId: cmdId === 'recruit' ? (ronin.find((o) => !beingRecruited(state, o.id))?.id || '') : (cmdId === 'reward' || cmdId === 'govern' || cmdId === 'appoint' || cmdId === 'give') ? ((cmdId === 'govern' ? staff.find((o) => o.id !== city.governor) : null) || staff[0])?.id || '' : '',
     targetFactionId: cmdId === 'diplomacy' ? (aliveOthers[0] || '') : '',
     sub: cmd.subs ? cmd.subs[0].id : '',
     amount: 0,
@@ -123,9 +129,16 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
   } else if (cmdId === 'diplomacy') {
     draft.amount = Math.min(city.gold, 300);
   } else if (cmdId === 'appoint' && staff[0]) {
-    const rList = rankList(city.owner);
-    const better = rList.findIndex((_, idx) => idx > 0 && idx < staff[0].rank && canAppoint(state, staff[0], idx).ok);
-    draft.amount = better > 0 ? better : Math.max(1, staff[0].rank || rList.length - 1);
+    // 올라갈 자리가 있는 장수를 먼저 골라 둔다. 이미 가장 높은 자리에 있는 사람이 걸리면 창이 오류와 함께 열린다
+    const rulerId = state.factions[city.owner].ruler;
+    const first = staff.find((o) => o.id !== rulerId && bestPromotion(state, o) > 0);
+    if (first) {
+      draft.targetOfficerId = first.id;
+      draft.amount = bestPromotion(state, first);
+    } else {
+      draft.targetOfficerId = (staff.find((o) => o.id !== rulerId) || staff[0])?.id || '';
+      draft.amount = getOfficer(state, draft.targetOfficerId)?.rank || 1;
+    }
   } else if (cmdId === 'attack' && idle[0]) {
     const cap = Math.min(commandCap(state, idle[0]), MAX_TROOPS_PER_UNIT, city.troops);
     const defaultType = bestTypeFor(state, idle[0], cityId);
@@ -396,13 +409,16 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
             }).join('')}
           </select>
           ${targetOff && houseOf(state, targetOff) ? (() => {
-            // 가문의 신뢰: 임명은 그 가문을 우대하고, 높은 자리는 다른 가문의 시기를 산다 (engine/houses.js)
+            // 이번 임명으로 충성과 가문의 신뢰가 어떻게 움직이는지 미리 보여 준다 (engine/houses.js). 자리가 오른 만큼만 오르고 내리면 그만큼 내려간다
             const h = houseOf(state, targetOff);
             const f = favorOf(state, targetOff);
-            const high = Number(draft.amount) <= 3;
+            const shift = appointmentShift(Number(draft.amount), targetOff.rank);
+            const moves = shift
+              ? [`충성 ${signedFavor(LOYALTY_PER_RANK * shift.steps)}`, `${h.name} 신뢰 ${signedFavor(shift.own)}${shift.others ? ` · 그 밖의 가문 ${signedFavor(shift.others)}` : ''}`]
+              : [];
             const need = selRank ? rankMinBone(targetOff.faction, selRank, state.turn.year) : 0;
             const waived = targetOff.faction === 'silla' && need > 0 && boneById(targetOff.bone).id > need;
-            return `<div class="house-hint">${esc(h.name)} <span class="muted">${esc(h.hanja)}</span> — 신뢰 <b>${f}</b> <span class="muted">(${favorLabel(f)})</span> · 임명하면 이 가문의 신뢰 +5${high ? ' · 그 밖의 가문 −2 (높은 자리는 시기를 산다)' : ''}${waived ? '<br/>파격 등용 — 국책 「골품 완화」이 선 계절에만 가능하다. 한 번 오르면 국책이 끝나도 자리를 지킨다.' : ''}</div>`;
+            return `<div class="house-hint">${esc(h.name)} <span class="muted">${esc(h.hanja)}</span> — 신뢰 <b>${f}</b> <span class="muted">(${favorLabel(f)})</span> ${moves.length ? ` · 이번 임명: <b>${esc(moves.join(' · '))}</b><br/><span class="muted">한 단계에 충성 ${LOYALTY_PER_RANK} · 가문의 신뢰 ${APPOINT_FAVOR}. 내리면 그만큼 내려간다.</span>` : !bestPromotion(state, targetOff) ? '<br/><span class="muted">올라갈 수 있는 자리가 없습니다(정원이 찼거나 골품이 맞지 않습니다). 내리려면 자리를 직접 고르십시오.</span>' : ''}${waived ? '<br/>파격 등용 — 국책 「골품 완화」이 선 계절에만 가능하다. 한 번 오르면 국책이 끝나도 자리를 지킨다.' : ''}</div>`;
           })() : ''}
         </label>
         <label style="font-size:12px;font-weight:700">임명할 관등
@@ -432,6 +448,16 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
             ${staff.map((o) => `<option value="${o.id}" ${draft.targetOfficerId === o.id ? 'selected' : ''}>${esc(o.name)} (정치 ${stat(state, o, 'pol')} · 충성 ${o.loyalty})</option>`).join('')}
           </select>
         </label>
+        ${cmdId === 'govern' && draft.targetOfficerId ? (() => {
+          // 가문의 신뢰가 어떻게 움직이는지 미리 보여 준다 (engine/houses.js). 이미 태수인 사람을 다시 임명하는 일은 아무것도 바꾸지 않는다
+          const t = getOfficer(state, draft.targetOfficerId);
+          const h = t ? houseOf(state, t) : null;
+          if (!t || !h) return '';
+          if (city.governor === t.id) return '<div class="house-hint">이미 이 성의 태수입니다.</div>';
+          const f = favorOf(state, t);
+          const shift = governorShift(state, t, city.governor);
+          return `<div class="house-hint">${esc(h.name)} — 신뢰 <b>${f}</b> <span class="muted">(${favorLabel(f)})</span>${shift ? ` · 태수를 맡으면 <b>${esc(shift.house.name)} +${GOVERNOR_FAVOR} · ${esc(shift.prevHouse.name)} −${GOVERNOR_FAVOR}</b>` : ''}<br/><span class="muted">앉아 있던 태수를 다른 가문이 대신하면 새 태수의 가문은 신뢰가 오르고 자리를 내준 가문은 내려간다.</span></div>`;
+        })() : ''}
       </div>`;
     } else if (cmdId === 'give') {
       body += `<div class="card" style="display:grid;gap:8px">
@@ -613,6 +639,13 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
         const f = el.getAttribute('data-field');
         draft[f] = /** @type {HTMLSelectElement} */ (el).value;
         if (f === 'amount') draft.amount = Number(draft.amount);
+        // 임명 창에서 장수를 바꾸면 그 장수가 올라갈 수 있는 가장 높은 자리로 함께 옮긴다. 올라갈 자리가 없으면 지금 자리에 둔다 —
+        // 전 사람의 자리에 그대로 걸려 있다면 실수로 강등하게 된다. 내리는 것은 늘 직접 골라야 한다
+        if (f === 'targetOfficerId' && cmdId === 'appoint') {
+          const o = getOfficer(state, draft.targetOfficerId);
+          const best = o ? bestPromotion(state, o) : 0;
+          draft.amount = best > 0 ? best : o?.rank ?? draft.amount;
+        }
         render();
       });
     });
