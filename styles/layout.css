@@ -1233,7 +1233,6 @@
 .bi-seal { font-size: 40px; font-weight: 900; color: var(--seal); text-shadow: 0 0 18px rgba(201, 63, 52, 0.55); }
 .bi-role { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px 0 0; font-size: 13px; }
 .bi-role i { width: 8px; height: 8px; border-radius: 50%; }
-.bi-tip { margin: 6px 0 14px; font-size: 12px; color: var(--ink-soft); line-height: 1.55; }
 .bi-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .bi-actions button { min-width: 150px; min-height: 44px; font-size: 14px; }
 
@@ -1947,3 +1946,12 @@
 .court-officer-sub b { font-weight: 600; color: var(--ink-soft); }
 .court-officer-tags { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
 .court-officer-tags .tag { font-size: 10px; padding: 0 5px; }
+/* 조정에서 장수에게 명령을 내리는 창 (ui/officerOrder.js): 장수 이름줄과 갈래별 명령 단추. 단추 모양은 도시 탭의 명령 목록(.cmd-btn)과 같다 */
+.officer-order-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.officer-order-head .officer-portrait { flex-shrink: 0; }
+.officer-order-who { flex: 1; min-width: 0; font-size: 12px; }
+.officer-order-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; }
+.officer-order-cat { margin: 10px 0 5px; font-size: 12px; font-weight: 700; color: var(--gold-light); }
+.officer-order-cat .muted { font-weight: 400; font-size: 11px; }
+.officer-order-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+@media (max-width: 480px) { .officer-order-list { grid-template-columns: 1fr; } }

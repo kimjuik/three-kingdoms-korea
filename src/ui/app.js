@@ -16,7 +16,8 @@ import { renderPortrait } from './portrait.js';
 import { StrategyMap } from './map.js';
 import { renderCityTab, renderOfficersTab, renderFactionsTab, renderLogTab } from './panels.js';
 import { openCommandModal } from './commandModal.js';
-import { cancelOrder, takeResults } from '../engine/orders.js';
+import { openOfficerOrderModal } from './officerOrder.js';
+import { cancelOrder, takeResults, orderOfOfficer } from '../engine/orders.js';
 import { setDelegate } from '../engine/delegate.js';
 import { policyOf, activePolicies, seasonName } from '../engine/policy.js';
 import { seasonNotes } from '../engine/season.js';
@@ -714,37 +715,9 @@ function openReport() {
   });
 }
 
-function syncSidePanel() {
-  if (!ui.state || ui.screen !== 'main') return;
-  const panel = appRoot.querySelector('[data-side-panel]');
-  const body = appRoot.querySelector('[data-side-body]');
-  const drawerTitle = appRoot.querySelector('[data-drawer-title]');
-  panel.classList.toggle('open', ui.drawerOpen);
-
-  appRoot.querySelectorAll('[data-tab]').forEach((el) => {
-    el.classList.toggle('active', el.getAttribute('data-tab') === ui.sideTab);
-  });
-  appRoot.querySelectorAll('[data-mob-tab]').forEach((el) => {
-    el.classList.toggle('active', ui.drawerOpen && el.getAttribute('data-mob-tab') === ui.sideTab);
-  });
-
-  const tabTitles = { city: '도시 명령', officers: '장수 목록', factions: '세력 · 외교', log: '역사 기록', court: '조정' };
-  drawerTitle.textContent = tabTitles[ui.sideTab] || '정보';
-
-  // 지난달 변화는 내 성에만 적는다 (남의 성의 숫자는 본래 알 수 없다)
-  if (ui.sideTab === 'city') body.innerHTML = renderCityTab(ui.state, ui.selectedCity, ui.cmdCat, ui.state.cities[ui.selectedCity]?.owner === ui.state.player ? ui.cityDelta?.[ui.selectedCity] || null : null);
-  else if (ui.sideTab === 'officers') body.innerHTML = renderOfficersTab(ui.state, ui.officerFilter, ui.officerSort);
-  else if (ui.sideTab === 'factions') body.innerHTML = renderFactionsTab(ui.state);
-  else if (ui.sideTab === 'log') body.innerHTML = renderLogTab(ui.state);
-  else if (ui.sideTab === 'court') body.innerHTML = renderCourtTab(ui.state);
-
-  body.querySelectorAll('[data-cmd-cat]').forEach((el) => el.addEventListener('click', () => {
-    ui.cmdCat = el.getAttribute('data-cmd-cat');
-    syncSidePanel();
-  }));
-
-  // 명령 창을 연다. from은 명령을 내리는 아군 성 (적 성 패널의 "밀정 보내기"는 고른 성과 다른 성에서 보낸다)
-  const openCmd = (cmdId, from = ui.selectedCity, opts = {}) => openCommandModal(modalRoot, ui.state, from, cmdId, {
+/** 명령 창이 닫혔을 때와 끝났을 때 할 일 — 도시 탭에서 열었든 조정에서 열었든 같다 */
+function commandHooks(cmdId) {
+  return {
     onClose: closeModal,
     onDone(res) {
       closeModal();
@@ -776,7 +749,59 @@ function syncSidePanel() {
       }
       syncMainView();
     },
-  }, opts);
+  };
+}
+
+/** 조정에서 행동 가능한 장수를 골랐다: 그 장수가 있는 성에서 내릴 수 있는 명령을 늘어놓은 창을 연다 (ui/officerOrder.js) */
+function openCourtOrder(officerId) {
+  const s = ui.state;
+  const o = s && getOfficer(s, officerId);
+  if (!o || !o.city || o.status !== 'active' || o.acted || o.mission || orderOfOfficer(s, officerId)) return;
+  openOfficerOrderModal(modalRoot, s, officerId, {
+    onClose: closeModal,
+    // 고른 명령의 창이 그 장수가 미리 골라진 채로 열린다
+    onCommand(cmdId) {
+      closeModal();
+      openCommandModal(modalRoot, s, o.city, cmdId, commandHooks(cmdId), { officerId });
+    },
+    onViewDetail() {
+      closeModal();
+      openOfficerModal(modalRoot, s, officerId, closeModal);
+    },
+  });
+}
+
+function syncSidePanel() {
+  if (!ui.state || ui.screen !== 'main') return;
+  const panel = appRoot.querySelector('[data-side-panel]');
+  const body = appRoot.querySelector('[data-side-body]');
+  const drawerTitle = appRoot.querySelector('[data-drawer-title]');
+  panel.classList.toggle('open', ui.drawerOpen);
+
+  appRoot.querySelectorAll('[data-tab]').forEach((el) => {
+    el.classList.toggle('active', el.getAttribute('data-tab') === ui.sideTab);
+  });
+  appRoot.querySelectorAll('[data-mob-tab]').forEach((el) => {
+    el.classList.toggle('active', ui.drawerOpen && el.getAttribute('data-mob-tab') === ui.sideTab);
+  });
+
+  const tabTitles = { city: '도시 명령', officers: '장수 목록', factions: '세력 · 외교', log: '역사 기록', court: '조정' };
+  drawerTitle.textContent = tabTitles[ui.sideTab] || '정보';
+
+  // 지난달 변화는 내 성에만 적는다 (남의 성의 숫자는 본래 알 수 없다)
+  if (ui.sideTab === 'city') body.innerHTML = renderCityTab(ui.state, ui.selectedCity, ui.cmdCat, ui.state.cities[ui.selectedCity]?.owner === ui.state.player ? ui.cityDelta?.[ui.selectedCity] || null : null);
+  else if (ui.sideTab === 'officers') body.innerHTML = renderOfficersTab(ui.state, ui.officerFilter, ui.officerSort);
+  else if (ui.sideTab === 'factions') body.innerHTML = renderFactionsTab(ui.state);
+  else if (ui.sideTab === 'log') body.innerHTML = renderLogTab(ui.state);
+  else if (ui.sideTab === 'court') body.innerHTML = renderCourtTab(ui.state);
+
+  body.querySelectorAll('[data-cmd-cat]').forEach((el) => el.addEventListener('click', () => {
+    ui.cmdCat = el.getAttribute('data-cmd-cat');
+    syncSidePanel();
+  }));
+
+  // 명령 창을 연다. from은 명령을 내리는 아군 성 (적 성 패널의 "밀정 보내기"는 고른 성과 다른 성에서 보낸다)
+  const openCmd = (cmdId, from = ui.selectedCity, opts = {}) => openCommandModal(modalRoot, ui.state, from, cmdId, commandHooks(cmdId), opts);
 
   body.querySelectorAll('[data-run-cmd]').forEach((el) => el.addEventListener('click', () => openCmd(el.getAttribute('data-run-cmd'))));
 
@@ -824,6 +849,9 @@ function syncSidePanel() {
     ui.map?.centerOn(cid);
     syncMainView();
   }));
+
+  // 조정: 행동 가능한 장수를 고르면 그 자리에서 명령을 내린다
+  body.querySelectorAll('[data-court-order]').forEach((el) => el.addEventListener('click', () => openCourtOrder(el.getAttribute('data-court-order'))));
 
   body.querySelectorAll('[data-officer]').forEach((el) => el.addEventListener('click', () => {
     openOfficerModal(modalRoot, ui.state, el.getAttribute('data-officer'), closeModal);

@@ -1,5 +1,5 @@
-// 조정 화면. 내 나라의 장수를 관등 순으로 도열시켜 보여 준다 — 누가 어느 자리에 있고 어디서 무엇을 하는지 한눈에 보이고,
-// 관등별 공복을 입은 초상화가 줄지어 늘어선다. 그 위에서 모사가 이달의 요점을 아뢴다 (engine/briefing.js).
+// 조정 화면. 내 나라의 장수를 관등 순으로 도열시켜 보여 준다 — 누가 어느 자리에 있고 어디서 무엇을 하는지 한눈에 보인다.
+// 행동 가능한 장수를 누르면 그 자리에서 명령을 내린다 (ui/officerOrder.js). 그 위에서 모사가 이달의 요점을 아뢴다 (engine/briefing.js).
 import { FACTIONS } from '../data/factions.js';
 import { CITIES } from '../data/cities.js';
 import { getOfficer, officersOfFaction, rankOf } from '../engine/state.js';
@@ -29,7 +29,9 @@ function officerCard(state, o) {
   const favor = house ? favorOf(state, o) : null;
   const idle = o.status === 'active' && !o.acted && !orderOfOfficer(state, o.id) && !o.mission;
   const favorColor = favor == null ? '' : ` style="color:${favor < FAVOR_LOW ? 'var(--bad)' : favor >= FAVOR_HIGH ? 'var(--good)' : 'var(--ink-soft)'}"`;
-  return `<button type="button" class="court-officer${idle ? ' idle' : ''}" data-officer="${o.id}" title="${esc(o.name)} — 자세히 보기">
+  // 행동 가능한 장수는 명령 메뉴로, 그 밖의 장수(이미 명을 받았거나 행동을 마친 장수)는 열전으로 간다
+  const pick = idle ? `data-court-order="${o.id}" title="${esc(o.name)} — 명령 내리기"` : `data-officer="${o.id}" title="${esc(o.name)} — 자세히 보기"`;
+  return `<button type="button" class="court-officer${idle ? ' idle' : ''}" ${pick}>
     <div class="officer-portrait">${renderPortrait(state, o, { size: 44 })}</div>
     <div class="court-officer-main">
       <div class="court-officer-name"><b>${esc(o.name)}</b>${house ? `<span class="tag gold">${esc(house.name)}</span>` : ''}</div>
@@ -77,6 +79,6 @@ export function renderCourtTab(state) {
     <div class="court-sum">${esc(FACTIONS[fid]?.name || '')}의 조정 — 장수 ${court.length}명${captured.length ? ` · 포로 ${captured.length}명` : ''} · 행동 가능 ${idle}명${ruler ? '' : ''}</div>
     ${rowsHtml}
     ${captured.length ? `<div class="court-sum" style="margin-top:12px">포로 — 적에게 붙잡혀 있다</div><div class="court-seats">${captured.map((o) => officerCard(state, o)).join('')}</div>` : ''}
-    <p class="muted" style="font-size:11.5px;margin:10px 0 0;line-height:1.5">관등 순으로 도열합니다. 장수를 누르면 열전을 봅니다. 임금은 맨 윗줄, 그 아래로 높은 자리부터 차례입니다. 임명은 도시 탭에서 합니다.</p>
+    <p class="muted" style="font-size:11.5px;margin:10px 0 0;line-height:1.5">관등 순으로 도열합니다. <b>행동 가능한 장수를 누르면 그 자리에서 명령을 내리고</b>, 그 밖의 장수를 누르면 열전을 봅니다. 임금은 맨 윗줄, 그 아래로 높은 자리부터 차례입니다. 임명은 도시 탭에서 합니다.</p>
   </div>`;
 }
