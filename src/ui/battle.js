@@ -1000,9 +1000,7 @@ export class BattleView {
         ${decide ? '' : `<div class="bi-form">
             <div class="bi-form-row"><span class="bi-form-label" style="--fc:${mine.color}">${esc(mine.name)} 진형</span><div class="battle-chips">${formChips}</div></div>
             <div class="bi-form-row"><span class="bi-form-label" style="--fc:${enemy.color}">${esc(enemy.name)} 진형</span><span class="bi-enemy-form"><span class="hanja serif">${esc(enemyForm?.hanja || '')}</span> ${esc(enemyForm?.name || '')} <span class="muted">${esc(enemyForm?.desc || '')}</span></span></div>
-            <p class="bi-tip">진형은 학익진이 봉시진을, 봉시진이 장사진을, 장사진이 학익진을 이긴다(상성을 이기면 유리). 시작하면 바꾸지 못한다.</p>
           </div>
-          <p class="bi-tip">부대를 누르고 <b>이동·공격·${b.kind === 'siege' ? '공성·' : ''}일기토·전법</b>을 고른 뒤 칸을 누릅니다. 휠·핀치·두 번 탭으로 확대하고 끌어서 판을 돌립니다.</p>
           <div class="bi-actions">
             <button type="button" class="btn-primary" data-intro="start">전투 시작</button>
             <button type="button" class="btn-dark" data-intro="auto">위임 (컴퓨터 지휘)</button>
