@@ -228,7 +228,7 @@ export function renderCityTab(state, cityId, cmdCat, delta = null) {
       </div>
       <div class="muted" style="font-size:11.5px;margin-bottom:7px">${delegated
         ? '이 성은 태수에게 맡겨져 있습니다. 직접 내리지 않은 장수는 턴 종료에 방침대로 움직이고, 위임된 일에는 행운이 따르지 않습니다.'
-        : '내정·훈련·징병·계략·외교 등은 턴 종료 때 실행되고 결과가 팝업으로 뜹니다. 가끔 행운이 따라 대성공합니다.'}</div>
+        : '내정·훈련·징병·수송·계략·외교 등은 턴 종료 때 실행되고 결과가 팝업으로 뜹니다. 가끔 행운이 따라 대성공합니다.'}</div>
       <div class="cmd-cats">${catBtns}</div>
       <div class="cmd-list">${cmdBtns}</div>
     `;
@@ -352,7 +352,7 @@ export function renderOfficersTab(state, filter = 'player', sortBy = 'lead') {
       <select data-officer-filter style="flex:1">${fOpts}</select>
       <select data-officer-sort style="flex:1">${sOpts}</select>
     </div>
-    <div class="muted" style="font-size:12px;margin-bottom:8px">총 ${filtered.length}명 (클릭하면 상세 복식·열전 보기)</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">총 ${filtered.length}명 (클릭하면 열전 보기)</div>
     ${filtered.map((o) => renderOfficerRow(state, o, { showFaction: filter !== 'player' })).join('')}
   `;
 }
@@ -421,9 +421,6 @@ export function renderOfficerDetail(state, officerId) {
         <div style="margin-top:6px;font-size:12px;color:var(--ink-soft)">
           지휘 한도 <strong>${fmtNum(cmdCap)}</strong>명 · 충성 <strong>${loyaltyKnown(state, o) ? o.loyalty : '미상'}</strong>${mineOfficer ? ` · 경험 ${o.exp || 0}/100${o.growth > 0 ? ' · 성장 대기' : ''}` : ''}${mineOfficer && house ? ` · 가문 신뢰 <strong style="color:${favor < FAVOR_LOW ? 'var(--bad)' : favor >= FAVOR_HIGH ? 'var(--good)' : 'var(--ink)'}">${favor}</strong> <span style="color:var(--ink-mute)">(${favorLabel(favor)})</span>` : ''}
         </div>
-        ${r ? `<div style="margin-top:6px;font-size:12px;color:var(--ink-mute)">
-          복식: ${esc(r.dress.robeName)} 공복 — ${esc(r.note)}
-        </div>` : ''}
       </div>
     </div>
     <div class="divider"></div>

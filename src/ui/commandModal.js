@@ -18,7 +18,7 @@ import { rankList, rankMinBone, boneById } from '../data/ranks.js';
 import { ITEMS } from '../data/items.js';
 import { GEAR, GEAR_IDS } from '../data/gear.js';
 import { esc, fmtNum } from '../core/util.js';
-import { renderPortrait, renderRankSample } from './portrait.js';
+import { renderPortrait } from './portrait.js';
 import { unitArt } from './assets.js';
 import { cityIntel, intelOfficers, spyChance, SPY_COST, INTEL_MONTHS } from '../engine/intel.js';
 import { winterPenalty, isMonsoon } from '../engine/season.js';
@@ -65,7 +65,8 @@ function campaignNotes(state, cityId) {
  * @param {string} cityId
  * @param {string} cmdId
  * @param {{onDone:(res:any)=>void, onClose:()=>void}} hooks
- * @param {{targetCityId?: string}} [opts] 처음부터 대상 성을 정해 둔다 (적 성 패널의 "밀정 보내기")
+ * @param {{targetCityId?: string, officerId?: string}} [opts] 처음부터 정해 둘 것 — targetCityId는 대상 성(적 성 패널의 "밀정 보내기"),
+ *   officerId는 실행 장수(조정의 명령 메뉴)
  */
 /** 인연이 성과에 스미는 명령 (engine/ties.js tieWork) */
 const TIE_WORK_CMDS = new Set(['farm', 'trade', 'repair', 'train', 'patrol']);
@@ -104,9 +105,12 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
   const eNeighbors = enemyNeighbors(state, cityId);
   const aliveOthers = FACTION_IDS.filter((f) => f !== city.owner && state.factions[f].alive);
 
+  // 조정에서 장수를 골라 왔다면 그 장수를 미리 골라 둔다. 행동할 수 없는 장수라면 그냥 첫 장수
+  const first = idle.find((o) => o.id === opts.officerId) || idle[0];
+
   // 모달 내부 입력 상태
   const draft = {
-    officerIds: (cmd.officers[0] > 0 && idle.length) ? [idle[0].id] : [],
+    officerIds: (cmd.officers[0] > 0 && first) ? [first.id] : [],
     targetCityId: cmdId === 'move' ? (fNeighbors[0] || '') : (cmdId === 'attack' || cmdId === 'scheme') ? (eNeighbors[0] || '') : cmdId === 'spy' ? (opts.targetCityId || eNeighbors[0] || '') : '',
     targetOfficerId: cmdId === 'recruit' ? (ronin.find((o) => !beingRecruited(state, o.id))?.id || '') : (cmdId === 'reward' || cmdId === 'govern' || cmdId === 'appoint' || cmdId === 'give') ? ((cmdId === 'govern' ? staff.find((o) => o.id !== city.governor) : null) || staff[0])?.id || '' : '',
     targetFactionId: cmdId === 'diplomacy' ? (aliveOthers[0] || '') : '',
@@ -121,8 +125,8 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
     gear: [], // attack용: 실고 가는 공성 병기
   };
 
-  if (cmdId === 'levy' && idle[0]) {
-    draft.amount = Math.min(maxRecruit(state, cityId, idle[0]), 3000);
+  if (cmdId === 'levy' && first) {
+    draft.amount = Math.min(maxRecruit(state, cityId, first), 3000);
   } else if (cmdId === 'market') {
     draft.sub = 'buy';
     draft.amount = Math.min(city.gold, 500);
@@ -139,10 +143,10 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
       draft.targetOfficerId = (staff.find((o) => o.id !== rulerId) || staff[0])?.id || '';
       draft.amount = getOfficer(state, draft.targetOfficerId)?.rank || 1;
     }
-  } else if (cmdId === 'attack' && idle[0]) {
-    const cap = Math.min(commandCap(state, idle[0]), MAX_TROOPS_PER_UNIT, city.troops);
-    const defaultType = bestTypeFor(state, idle[0], cityId);
-    draft.units = [{ officerId: idle[0].id, type: defaultType, troops: Math.max(0, Math.min(cap, Math.floor(city.troops * 0.7))) }];
+  } else if (cmdId === 'attack' && first) {
+    const cap = Math.min(commandCap(state, first), MAX_TROOPS_PER_UNIT, city.troops);
+    const defaultType = bestTypeFor(state, first, cityId);
+    draft.units = [{ officerId: first.id, type: defaultType, troops: Math.max(0, Math.min(cap, Math.floor(city.troops * 0.7))) }];
     draft.provisions = Math.min(city.food, Math.round(draft.units[0].troops * PROVISIONS_PER_TROOP_PER_DAY * BATTLE_DAYS));
   }
 
@@ -178,7 +182,9 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
     const err = cmd.can(state, ctx);
     let body = `<p class="muted" style="margin:0 0 10px;font-size:12px">${esc(cmd.desc)}</p>`;
     if (cmd.deferred) {
-      body += `<div class="card" style="margin:0 0 10px;padding:6px 10px;font-size:12px;color:var(--ink-soft);border-color:rgba(212,175,100,0.4);background:rgba(212,175,100,0.07)">이 명령은 <b>턴 종료</b> 때 실행됩니다. 장수의 이번 달 행동과 비용은 지금 묶이고, 턴 종료 전까지 도시 탭에서 거둘 수 있습니다.</div>`;
+      body += `<div class="card" style="margin:0 0 10px;padding:6px 10px;font-size:12px;color:var(--ink-soft);border-color:rgba(212,175,100,0.4);background:rgba(212,175,100,0.07)">${cmdId === 'move'
+        ? '이 명령은 <b>턴 종료</b> 때 실행됩니다. 싣는 병력·금·식량은 지금 출발 성에서 빠지고, 턴 종료 때 <b>목적지에 도착</b>합니다. 그 전까지 도시 탭에서 거둘 수 있습니다.'
+        : '이 명령은 <b>턴 종료</b> 때 실행됩니다. 장수의 이번 달 행동과 비용은 지금 묶이고, 턴 종료 전까지 도시 탭에서 거둘 수 있습니다.'}</div>`;
     }
 
     // 1) 실행 장수 선택 (attack은 부대 편성 UI에서 처리)
@@ -433,13 +439,6 @@ export function openCommandModal(modalRoot, state, cityId, cmdId, hooks, opts = 
             }).join('')}
           </select>
         </label>
-        ${selRank ? `<div style="display:flex;gap:10px;align-items:center;padding-top:4px">
-          <div class="officer-portrait" style="width:56px;height:56px">${renderRankSample(city.owner, selRank)}</div>
-          <div style="font-size:12px">
-            <strong>${esc(selRank.name)} (${esc(selRank.hanja)})</strong> · ${esc(selRank.dress.robeName)} 공복<br/>
-            <span class="muted">${esc(selRank.note)}</span>
-          </div>
-        </div>` : ''}
       </div>`;
     } else if (cmdId === 'govern' || cmdId === 'reward') {
       body += `<div class="card">
