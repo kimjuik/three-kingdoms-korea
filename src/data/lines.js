@@ -8,6 +8,7 @@ export const ACCEPT_GROUP = /** @type {Record<string, string>} */ ({
   scheme: 'scheme', spy: 'scheme',
   diplomacy: 'diplomacy',
   market: 'logistics',
+  move: 'move',
 });
 
 /** 그 일에 재능이 보이는 장수는 나선다 */
@@ -78,6 +79,18 @@ export const ACCEPT_LINES = {
       '기꺼이 가겠습니다.',
     ],
     reluctant: ['…다녀 오겠습니다.', '명을 받들겠습니다.'],
+  },
+  move: {
+    normal: [
+      '길을 떠나겠습니다. 이달이 끝나기 전에 그 성에 닿겠습니다.',
+      '수송대를 거느리고 가겠습니다.',
+      '짐을 잡아 떠나겠습니다. 걸음이 빠르지는 못합니다.',
+    ],
+    eager: [
+      '그 길은 제가 누구보다 잘 압니다. 한 포대도 잃지 않겠습니다.',
+      '마침 그쪽으로 가는 길입니다. 맡겨 주십시오.',
+    ],
+    reluctant: ['…떠나겠습니다.', '짐이 무겁지만 명이라면 가겠습니다.'],
   },
   logistics: {
     normal: [

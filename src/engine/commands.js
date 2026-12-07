@@ -313,9 +313,16 @@ const train = deferred({
     return ok([`${o.name}: 군대를 훈련해 훈련도가 ${gain} 올랐습니다. (현재 ${Math.round(c.training)})`], 'good', { gain });
   },
 });
-const move = {
+// 이동·수송도 한 달 짜리 명령이다: 접수할 때 싣을 병력·물자를 출발 성에서 빼 두고(다른 명령이 쓰지 못하게)
+// 턴 종료에 목적지에 내린다. 컴퓨터와 테스트가 쓰는 run은 pay와 effect를 바로 이어 한다
+const moveCargo = (ctx) => ({
+  troops: Math.max(0, Math.floor(ctx.amount || 0)),
+  gold: Math.max(0, Math.floor(ctx.amount2 || 0)),
+  food: Math.max(0, Math.floor(ctx.amount3 || 0)),
+});
+const move = deferred({
   id: 'move', cat: 'military', name: '이동·수송', officers: [1, MAX_MOVE_OFFICERS], stat: 'lead', target: 'friendlyCity',
-  desc: '장수와 병력·금·식량을 이웃한 아군 도시로 보낸다. 이동한 장수는 그 달에 행동할 수 없다.',
+  desc: '장수와 병력·금·식량을 이웃한 아군 도시로 보낸다. 싣은 것은 접수할 때 출발 성에서 빠지고, 그 달이 끝날 때 도착한다.',
   can(state, ctx) {
     const e = needOfficers(state, ctx, 1, MAX_MOVE_OFFICERS);
     if (e) return e;
@@ -329,32 +336,38 @@ const move = {
     if ((ctx.amount3 || 0) > c.food) return fail('식량이 부족합니다.');
     return null;
   },
-  run(state, ctx) {
-    const err = this.can(state, ctx);
-    if (err) return err;
+  /** 싣고 갈 병력·금·식량을 미리 성에서 뺀다. 명령이 거두어지거나 못 이루어지면 orders.js가 되돌린다 */
+  pay(state, ctx) {
+    const c = getCity(state, ctx.cityId);
+    const { troops, gold, food } = moveCargo(ctx);
+    c.troops -= troops;
+    c.gold -= gold;
+    c.food -= food;
+    return { gold, food, troops };
+  },
+  luck: { title: '순풍(順風)', text: '길이 막히지 않아 수송대가 힘들이지 않고 이르렀다. 병사들의 사기가 올랐다.' },
+  effect(state, ctx) {
     const c = getCity(state, ctx.cityId);
     const t = getCity(state, ctx.targetCityId);
-    const troops = Math.max(0, Math.floor(ctx.amount || 0));
-    const gold = Math.max(0, Math.floor(ctx.amount2 || 0));
-    const food = Math.max(0, Math.floor(ctx.amount3 || 0));
+    const { troops, gold, food } = moveCargo(ctx);
     if (troops > 0) {
       t.training = Math.round((t.training * t.troops + c.training * troops) / (t.troops + troops));
       t.morale = Math.round((t.morale * t.troops + c.morale * troops) / (t.troops + troops));
-      c.troops -= troops;
+      if (ctx.luck) t.morale = clamp(t.morale + 8, 0, 100);
       t.troops += troops;
     }
-    c.gold -= gold; t.gold += gold;
-    c.food -= food; t.food += food;
+    t.gold += gold;
+    t.food += food;
     const names = ctx.officerIds.map((id) => getOfficer(state, id).name);
     for (const id of ctx.officerIds) getOfficer(state, id).city = t.id;
-    consume(state, ctx.officerIds);
     const parts = [];
     if (troops) parts.push(`병사 ${ko(troops)}`);
     if (gold) parts.push(`금 ${ko(gold)}`);
     if (food) parts.push(`식량 ${ko(food)}`);
-    return ok([`${withJosa(names.join(', '), '이가')} ${parts.length ? `${parts.join(', ')}과(와) ` : ''}${cityName(t.id)}(으)로 이동했습니다.`], 'neutral', { to: t.id });
+    const arrived = `${withJosa(names.join(', '), '이가')} ${parts.length ? `${parts.join(', ')}과(와) ` : ''}${cityName(t.id)}(으)로 이동했습니다.`;
+    return ok(ctx.luck && troops ? [arrived, '(순풍을 타고 가 병사들의 사기가 8 올랐다)'] : [arrived], 'neutral', { to: t.id });
   },
-};
+});
 
 const attack = {
   id: 'attack', cat: 'military', name: '전쟁', officers: [1, MAX_UNITS_PER_SIDE], stat: 'lead', target: 'enemyCity',

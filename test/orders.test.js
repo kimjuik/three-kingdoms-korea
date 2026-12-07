@@ -4,11 +4,12 @@ import {
   createGame, validateState, citiesOf, idleOfficers, servingOfficers, getCity, getOfficer, allied, atWar,
   relation, troopCap, roninInCity,
 } from '../src/engine/state.js';
-import { COMMANDS, runCommand, maxRecruit, applyEffect, beingRecruited } from '../src/engine/commands.js';
+import { COMMANDS, runCommand, maxRecruit, applyEffect, beingRecruited, luckText } from '../src/engine/commands.js';
 import {
   giveOrder, cancelOrder, resolveOrders, ordersOf, orderOfOfficer, describeOrder, takeResults, ORDER_LUCK_RATE,
 } from '../src/engine/orders.js';
 import { endTurn, stepTurn } from '../src/engine/turn.js';
+import { CITIES } from '../src/data/cities.js';
 import { hydrate } from '../src/engine/save.js';
 
 const best = (s, cityId, key) => idleOfficers(s, cityId).slice().sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0))[0];
@@ -83,31 +84,114 @@ test('턴을 끝까지 돌리면 새 달에 장수의 행동이 돌아온다', (
   assert.equal(o.acted, false, '새 달에는 다시 명령을 받을 수 있다');
 });
 
-test('전쟁·이동·임명·포상은 접수하지 않고 바로 실행된다', () => {
+test('전쟁·임명·포상·하사는 접수하지 않고 바로 실행된다', () => {
   const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 9 });
-  const c = getCity(s, 'saebi');
-  const idle = idleOfficers(s, 'saebi');
-  const o = idle[0];
-  const u = getCity(s, 'ungjin');
-  const r = giveOrder(s, 'move', { cityId: 'saebi', officerIds: [o.id], targetCityId: 'ungjin', amount: 500 });
-  assert.ok(r.ok, r.reason);
-  assert.equal(u.troops, getCity(createGame({ scenarioId: 's645', faction: 'baekje', seed: 9 }), 'ungjin').troops + 500);
-  assert.equal(o.city, 'ungjin');
-  assert.equal(s.pending.orders.length, 0);
-  assert.equal(r.data?.ordered, undefined);
-  for (const id of ['move', 'attack', 'govern', 'reward', 'give', 'appoint', 'council']) {
+  for (const id of ['attack', 'govern', 'reward', 'give', 'appoint', 'council']) {
     assert.equal(COMMANDS[id].deferred, undefined, `${id}은(는) 바로 실행된다`);
   }
-  for (const id of ['farm', 'trade', 'repair', 'patrol', 'levy', 'train', 'search', 'recruit', 'scheme', 'spy', 'diplomacy', 'market']) {
+  for (const id of ['farm', 'trade', 'repair', 'patrol', 'levy', 'train', 'search', 'recruit', 'scheme', 'spy', 'diplomacy', 'market', 'move']) {
     assert.equal(COMMANDS[id].deferred, true, `${id}은(는) 한 달 짜리 명령이다`);
     assert.ok(COMMANDS[id].luck, `${id}에는 행운의 말이 있다`);
   }
-  // 컴퓨터와 테스트가 쓰는 즉시 경로는 그대로 바로 실행된다
+  // 컴퓨터와 테스트가 쓰는 즉시 경로는 그대로 바로 실행된다 — 이동·수송도 접수 없이 바로 옮긴다
+  const c = getCity(s, 'saebi');
+  const u = getCity(s, 'ungjin');
+  const fresh = createGame({ scenarioId: 's645', faction: 'baekje', seed: 9 });
+  const o = idleOfficers(s, 'saebi')[0];
+  assert.ok(runCommand(s, 'move', { cityId: 'saebi', officerIds: [o.id], targetCityId: 'ungjin', amount: 500 }).ok);
+  assert.equal(u.troops, getCity(fresh, 'ungjin').troops + 500);
+  assert.equal(c.troops, getCity(fresh, 'saebi').troops - 500);
+  assert.equal(o.city, 'ungjin');
   const o2 = idleOfficers(s, 'saebi')[0];
   const agri = c.agri;
   assert.ok(runCommand(s, 'farm', { cityId: 'saebi', officerIds: [o2.id] }).ok);
   assert.ok(c.agri > agri);
   assert.equal(s.pending.orders.length, 0);
+});
+
+test('이동·수송은 접수되고 턴 종료에 도착한다 — 접수한 때에는 출발 성에서만 빠지고 목적지는 그대로다', () => {
+  const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 9 });
+  const c = getCity(s, 'saebi');
+  const u = getCity(s, 'ungjin');
+  const o = idleOfficers(s, 'saebi')[0];
+  const from = { troops: c.troops, gold: c.gold, food: c.food };
+  const to = { troops: u.troops, gold: u.gold, food: u.food, training: u.training };
+  const ctx = { cityId: 'saebi', officerIds: [o.id], targetCityId: 'ungjin', amount: 500, amount2: 100, amount3: 300 };
+  const r = giveOrder(s, 'move', ctx);
+  assert.ok(r.ok, r.reason);
+  assert.equal(r.data.ordered, true);
+  assert.equal(c.troops, from.troops - 500, '병력은 접수한 때에 출발 성에서 싣는다');
+  assert.equal(c.gold, from.gold - 100);
+  assert.equal(c.food, from.food - 300);
+  assert.deepEqual({ troops: u.troops, gold: u.gold, food: u.food, training: u.training }, to, '목적지는 턴 종료까지 그대로다');
+  assert.equal(o.city, 'saebi', '장수도 턴 종료까지 출발 성에 있다');
+  assert.equal(o.acted, true);
+  assert.equal(idleOfficers(s, 'saebi').some((x) => x.id === o.id), false);
+  const d = describeOrder(s, ordersOf(s, 'saebi')[0]);
+  assert.equal(d.name, '이동·수송');
+  assert.equal(d.detail, `병사 500 · 금 100 · 식량 300 → ${CITIES.ungjin.def.name}`);
+
+  // 거두면 싣았던 병력·물자와 장수의 행동이 모두 돌아온다
+  const x = cancelOrder(s, r.data.orderId);
+  assert.ok(x.ok, x.reason);
+  assert.deepEqual({ troops: c.troops, gold: c.gold, food: c.food }, from);
+  assert.equal(o.acted, false);
+
+  // 다시 내리고 턴을 끝내면 비로소 목적지에 쌓인다
+  const r2 = giveOrder(s, 'move', ctx);
+  assert.ok(r2.ok, r2.reason);
+  const res = resolveOrders(s);
+  assert.equal(res.length, 1);
+  assert.equal(res[0].cmdId, 'move');
+  assert.equal(res[0].tone, 'neutral');
+  assert.equal(u.troops, to.troops + 500);
+  assert.equal(u.gold, to.gold + 100);
+  assert.equal(u.food, to.food + 300);
+  assert.equal(c.troops, from.troops - 500);
+  assert.equal(c.gold, from.gold - 100);
+  assert.equal(c.food, from.food - 300);
+  assert.equal(o.city, 'ungjin');
+  assert.ok(res[0].msgs.join(' ').includes(`${CITIES.ungjin.def.name}(으)로 이동했습니다`), res[0].msgs.join(' '));
+  assert.equal(s.pending.orders.length, 0);
+});
+
+test('접수한 이동·수송을 턴 종료에 이루지 못하면 싣았던 병력과 물자가 출발 성으로 돌아온다', () => {
+  const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 9 });
+  const c = getCity(s, 'saebi');
+  const u = getCity(s, 'ungjin');
+  const o = idleOfficers(s, 'saebi')[0];
+  const from = { troops: c.troops, gold: c.gold, food: c.food };
+  assert.ok(giveOrder(s, 'move', { cityId: 'saebi', officerIds: [o.id], targetCityId: 'ungjin', amount: 500, amount3: 300 }).ok);
+  // 접수 뒤에 목적지가 더 이상 아군의 성이 아니게 되었다
+  u.owner = 'silla';
+  const res = resolveOrders(s);
+  assert.equal(res.length, 1);
+  assert.equal(res[0].tone, 'bad');
+  const text = res[0].msgs.join(' ');
+  assert.match(text, /아군 도시만 목적지로 삼을 수 있습니다/);
+  assert.match(text, /돌려받았습니다/);
+  assert.deepEqual({ troops: c.troops, gold: c.gold, food: c.food }, from);
+  assert.equal(o.city, 'saebi');
+  u.owner = 'baekje';
+});
+
+test('이동·수송에 행운이 따르면 순풍을 타고 도착한 병사들의 사기가 8 오른다', () => {
+  const arrive = (luck) => {
+    const s = createGame({ scenarioId: 's645', faction: 'baekje', seed: 9 });
+    const o = idleOfficers(s, 'saebi')[0];
+    const ctx = { cityId: 'saebi', officerIds: [o.id], targetCityId: 'ungjin', amount: 1000 };
+    assert.equal(COMMANDS.move.can(s, ctx), null);
+    COMMANDS.move.pay(s, ctx);
+    const res = applyEffect(s, COMMANDS.move, { ...ctx, luck });
+    assert.ok(res.ok);
+    return { morale: getCity(s, 'ungjin').morale, msgs: res.msgs };
+  };
+  const plain = arrive(false);
+  const lucky = arrive(true);
+  assert.equal(lucky.morale, Math.min(100, plain.morale + 8));
+  assert.deepEqual(plain.msgs.length, 1);
+  assert.match(lucky.msgs[1], /사기가 8 올랐다/);
+  assert.equal(luckText(COMMANDS.move, null, null).title, '순풍(順風)');
 });
 
 test('턴 종료 전에 명령을 거두면 비용과 장수의 행동이 돌아온다', () => {

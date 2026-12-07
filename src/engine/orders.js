@@ -1,6 +1,6 @@
-// 사람의 명령 접수. 한 달이 걸리는 명령(농업·훈련·징병·수색·등용·계략·밀정·외교·거래)은 내린 때에
+// 사람의 명령 접수. 한 달이 걸리는 명령(농업·훈련·징병·수색·등용·계략·밀정·외교·거래·이동·수송)은 내린 때에
 // 비용과 장수의 행동만 묶어 두었다가 턴 종료에 차례로 실행하고 결과를 알려 준다.
-// 전쟁·이동·임명·포상·하사처럼 지금 당장 보여야 하는 명령은 바로 실행한다. 컴퓨터는 접수 없이 바로 실행한다.
+// 전쟁·임명·포상·하사처럼 지금 당장 보여야 하는 명령은 바로 실행한다. 컴퓨터는 접수 없이 바로 실행한다.
 import { rndChance, getCity, getOfficer, FACTIONS, CITIES } from './state.js';
 import { COMMANDS, runCommand, applyEffect, luckText, logResult, fail, ok } from './commands.js';
 
@@ -24,12 +24,13 @@ function copyCtx(ctx) {
   };
 }
 
-/** 걷어 둔 비용을 되돌린다. 성을 잽혔으면 돌려주지 못한다 */
+/** 걷어 둔 비용(이동·수송이라면 싣아 둔 병력도)을 되돌린다. 성을 잃었으면 돌려주지 못한다 */
 function refund(state, order) {
   const c = getCity(state, order.cityId);
   if (c && c.owner === order.faction) {
     c.gold += order.paid.gold;
     c.food += order.paid.food;
+    if (order.paid.troops) c.troops += order.paid.troops;
   }
 }
 
@@ -96,6 +97,10 @@ export function describeOrder(state, order) {
   const sub = cmd.subs?.find((x) => x.id === ctx.sub);
   let detail = '';
   if (order.cmdId === 'levy') detail = `${ko(ctx.amount)}명`;
+  else if (order.cmdId === 'move') {
+    const parts = [ctx.amount ? `병사 ${ko(ctx.amount)}` : null, ctx.amount2 ? `금 ${ko(ctx.amount2)}` : null, ctx.amount3 ? `식량 ${ko(ctx.amount3)}` : null].filter(Boolean).join(' · ');
+    detail = `${parts ? `${parts} ` : ''}→ ${ctx.targetCityId && CITIES[ctx.targetCityId] ? CITIES[ctx.targetCityId].def.name : ''}`;
+  }
   else if (order.cmdId === 'market') detail = sub ? `${sub.name} ${ko(ctx.amount)}` : '';
   else if (sub) {
     const to = ctx.targetCityId && CITIES[ctx.targetCityId] ? ` → ${CITIES[ctx.targetCityId].def.name}`
@@ -137,7 +142,8 @@ export function resolveOrders(state) {
       : cmd.can(state, ctx);
     if (err) {
       const msgs = [err.reason];
-      if (order.paid.gold || order.paid.food) msgs.push('(걷어 둔 비용은 돌려받았습니다)');
+      if (order.paid.troops) msgs.push('(싣아 둔 병력과 물자는 돌려받았습니다)');
+      else if (order.paid.gold || order.paid.food) msgs.push('(걷어 둔 비용은 돌려받았습니다)');
       logResult(state, { msgs, tone: 'bad' }, order.cityId);
       out.push({ ...base, tone: 'bad', msgs, luck: null });
       continue;
